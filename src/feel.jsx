@@ -55,21 +55,20 @@ const light = ["#27835D", "#56836B", "#737373", "#A36E2F", "#B64E5C"];
 const dark = ["#78C8A5", "#ADD2B7", "#B0B0B0", "#E2B877", "#E8939B"];
 export function FeelScale({ parent, rate, row, refine }) {
   const selected = row?.[7];
+  const prompts = parent
+    ? ["Как чувствует себя ребёнок?", "Что чувствует ребёнок?", "Отмечено"]
+    : ["Как ты сейчас?", "Что чувствуешь?", "Отмечено"];
+  const step = selected ? 2 : row ? 1 : 0;
   return (
     <section
       className="scaleBox"
       aria-label={parent ? "Наблюдение родителя" : "Моё состояние"}
     >
       <h1 aria-live="polite">
-        {selected
-          ? "Отмечено"
-          : row
-            ? parent
-              ? "Что чувствует ребёнок?"
-              : "Что чувствуешь?"
-            : parent
-              ? "Как чувствует себя ребёнок?"
-              : "Как ты сейчас?"}
+        <span>{prompts[step]}</span>
+        {prompts.map((prompt) => (
+          <span key={prompt} aria-hidden="true">{prompt}</span>
+        ))}
       </h1>
       <div className="register">
         <div
@@ -116,7 +115,7 @@ export function FeelScale({ parent, rate, row, refine }) {
           className="details"
           direction="col"
           orientation="vertical"
-          hidden={!row}
+          aria-hidden={!row}
           aria-label="Уточнение"
           value={selected || ""}
           onChange={refine}

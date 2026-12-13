@@ -69,7 +69,7 @@ export function Install({ next }) {
     <section className="flow install">
       {next && (
         <div className="identity">
-          <img src="./assets/vibe-1/icon-192.png" width="60" alt="" />
+          <img src="./assets/vibe-1/icon-192.png" width="60" height="60" alt="" />
           <div>
             <h1>Vibe</h1>
             <p>Самочувствие ребёнка</p>

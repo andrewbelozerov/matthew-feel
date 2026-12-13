@@ -335,7 +335,7 @@ function Workspace({ p, save }) {
                     ),
                 )}
                 <footer>
-                  <span>1.0.0 RC4</span>
+                  <span>1.0.0 RC5</span>
                   <span className="signature">
                     Matthew │ <b>Vibe</b>
                   </span>

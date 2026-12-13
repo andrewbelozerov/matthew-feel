@@ -110,7 +110,7 @@ header span {
 main {
   display: grid;
   min-height: 100dvh;
-  align-content: center;
+  align-content: start;
   padding: calc(52px + var(--pad)) var(--edge) calc(52px + var(--bottom));
 }
 .scaleBox {
@@ -178,7 +178,7 @@ footer img {
 }
 .setup {
   width: min(100%, 28rem);
-  padding: calc(var(--pad) + 16px) 16px calc(var(--bottom) + 16px);
+  padding: calc(var(--pad) + clamp(16px, 10svh, 104px)) 16px calc(var(--bottom) + 16px);
   margin: auto;
 }
 .flow {
@@ -455,20 +455,29 @@ header {
   padding: 8px 12px;
 }
 main:not(.setup) {
+  padding-top: max(calc(var(--pad) + 52px), min(16svh, 164px));
   padding-bottom: var(--bottom);
 }
 .scaleBox {
   width: min(100%, 390px);
 }
 .scaleBox h1 {
+  display: grid;
   text-align: center;
-  margin-bottom: clamp(20px, 5dvh, 52px);
+  margin-bottom: clamp(20px, 5svh, 52px);
+}
+/* All prompts share one top edge and reserve the tallest wrapped line count. */
+.scaleBox h1 > span {
+  grid-area: 1 / 1;
+}
+.scaleBox h1 > [aria-hidden="true"] {
+  visibility: hidden;
 }
 .register {
   display: grid;
   grid-template-columns: 64px 1fr;
   gap: clamp(10px, 5vw, 30px);
-  min-height: clamp(336px, 48dvh, 460px);
+  min-height: clamp(336px, 48svh, 460px);
 }
 .faces {
   display: grid;
@@ -508,7 +517,7 @@ body .faces button.face svg {
   grid-template-rows: repeat(6, 1fr);
   gap: 4px;
 }
-.register .details[hidden] {
+.register .details[aria-hidden="true"] {
   visibility: hidden;
 }
 .details > div {
@@ -563,7 +572,7 @@ body .faces button.face svg {
   grid-template-columns: 1fr auto auto;
   gap: 4px;
   align-items: center;
-  margin-top: clamp(20px, 5dvh, 48px);
+  margin-top: clamp(20px, 5svh, 48px);
   width: min(100%, 390px);
   justify-self: center;
   min-height: 48px;
