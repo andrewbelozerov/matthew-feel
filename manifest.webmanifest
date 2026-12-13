@@ -1,6 +1,6 @@
 {
-  "name": "Matthew FEEL",
-  "short_name": "FEEL",
+  "name": "Vibe",
+  "short_name": "Vibe",
   "lang": "ru",
   "id": "./",
   "start_url": "./",
@@ -10,25 +10,25 @@
   "theme_color": "#3C526F",
   "icons": [
     {
-      "src": "./assets/icon-192.png",
+      "src": "./assets/vibe-1/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/icon-512.png",
+      "src": "./assets/vibe-1/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/maskable-192.png",
+      "src": "./assets/vibe-1/maskable-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "./assets/maskable-512.png",
+      "src": "./assets/vibe-1/maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
