@@ -82,7 +82,7 @@ export function mark(p, s) {
     p.role,
     s,
     +d,
-    -d.getTimezoneOffset(),
+    -d.getTimezoneOffset() || 0,
   ]);
 }
 const prefix = "FEEL1:",
