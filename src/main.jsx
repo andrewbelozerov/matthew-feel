@@ -30,18 +30,25 @@ let setupFocus = false;
 document.addEventListener("focusin", (e) => {
   if (e.target.matches(".setup input, .setup textarea")) setupFocus = true;
 });
-window.addEventListener("touchstart", (e) => {
-  if (e.touches.length > 1) {
-    setupFocus = false;
-    viewport();
-  }
-}, { passive: true });
+window.addEventListener(
+  "touchstart",
+  (e) => {
+    if (e.touches.length > 1) {
+      setupFocus = false;
+      viewport();
+    }
+  },
+  { passive: true },
+);
 function viewport() {
   const v = window.visualViewport;
   const fit = setupFocus && v && v.scale > 1.01 && v.width >= 264;
   const style = document.documentElement.style;
   style.setProperty("--left", (fit ? v.offsetLeft : 0) + "px");
-  style.setProperty("--right", (fit ? Math.max(0, innerWidth - v.offsetLeft - v.width) : 0) + "px");
+  style.setProperty(
+    "--right",
+    (fit ? Math.max(0, innerWidth - v.offsetLeft - v.width) : 0) + "px",
+  );
   style.setProperty("--screen", fit ? v.height + "px" : "100dvh");
   document.documentElement.style.setProperty(
     "--vh",
@@ -68,7 +75,9 @@ function Workspace({ p, save }) {
     viewport();
   }, []);
   const [page, go] = useState(""),
-    [notice, tell] = useState(""),
+    [row, setRow] = useState(null),
+    [error, tell] = useState(""),
+    [undoable, allow] = useState(false),
     [batch, prepare] = useState(undefined),
     [mode, choose] = useState("copy");
   const parent = p.role === "parent",
@@ -76,7 +85,8 @@ function Workspace({ p, save }) {
     panel = useRef(),
     last = useRef(""),
     guard = useRef(false),
-    stamp = useRef(-Infinity),
+    deadline = useRef(0),
+    epoch = useRef(0),
     timer = useRef(),
     pending = useRef(false);
   useEffect(() => {
@@ -90,35 +100,52 @@ function Workspace({ p, save }) {
     };
   }, []);
   function clear() {
+    ++epoch.current;
     clearTimeout(timer.current);
+    deadline.current = 0;
+    allow(false);
+    setRow(null);
     tell("");
   }
-  async function rate(s) {
-    if (guard.current || performance.now() - stamp.current < 420) return;
+  async function write(next) {
+    if (guard.current) return;
     guard.current = true;
-    stamp.current = performance.now();
-    clear();
+    const session = epoch.current;
+    tell("");
     try {
-      const r = db.mark(p, s);
-      await db.add(r);
-      if (document.hidden) return;
-      tell(r[0]);
-      timer.current = setTimeout(clear, 5000);
+      if (row) await db.edit(row, next);
+      else await db.add(next);
+      if (session !== epoch.current || document.hidden) return;
+      setRow(next);
+      if (!row) {
+        deadline.current = performance.now() + 5000;
+        allow(true);
+        timer.current = setTimeout(() => allow(false), 5000);
+      }
     } catch {
-      tell("error");
+      if (session === epoch.current)
+        tell(row ? "Изменение не сохранено" : "Не удалось сохранить");
     } finally {
       guard.current = false;
     }
   }
+  function rate(score) {
+    if (!row) return write(db.mark(p, score));
+    if (row[4] !== score) write(row.map((v, i) => (i === 4 ? score : v)));
+  }
+  function refine(code) {
+    const next = row.slice(0, 7);
+    if (code !== row[7]) next.push(code);
+    write(next);
+  }
   async function cancel() {
-    if (guard.current) return;
+    if (guard.current || performance.now() >= deadline.current) return;
     guard.current = true;
-    const id = notice;
-    clear();
     try {
-      await db.undo(id);
+      await db.undo(row[0]);
+      clear();
     } catch {
-      tell("failed");
+      tell("Не удалось отменить");
     } finally {
       guard.current = false;
     }
@@ -215,7 +242,6 @@ function Workspace({ p, save }) {
   return (
     <>
       <header>
-        <span>{parent ? p.name : null}</span>
         <Btn
           variant="ghost"
           className="icon"
@@ -233,21 +259,47 @@ function Workspace({ p, save }) {
         >
           {page ? <X /> : <Menu />}
         </Btn>
+        {parent && !page && (
+          <>
+            <span>{p.name}</span>
+            <Icon
+              label="Посмотреть"
+              onClick={() => {
+                if (!guard.current) {
+                  clear();
+                  enter("view");
+                }
+              }}
+            >
+              <ChartNoAxesColumn />
+            </Icon>
+          </>
+        )}
       </header>
       <main inert={!!page}>
-        <FeelScale parent={parent} rate={rate} />
-        <div className="notice" role="status">
-          {notice &&
-            (notice === "error" ? (
-              "Не удалось сохранить"
-            ) : notice === "failed" ? (
-              "Не удалось отменить"
-            ) : (
-              <>
-                <span className={parent ? "" : "ack"}>Сохранено</span>
-                <Btn variant="soft" onClick={cancel}>Отменить</Btn>
-              </>
-            ))}
+        <FeelScale parent={parent} rate={rate} row={row} refine={refine} />
+        <div className="actions">
+          <span role="status">
+            {error || (row && !row[7] ? "Отмечено" : "")}
+          </span>
+          {undoable && (
+            <Btn variant="ghost" onClick={cancel}>
+              Отменить
+            </Btn>
+          )}
+          {row && (
+            <Btn
+              variant="soft"
+              onClick={() => {
+                if (!guard.current) {
+                  clear();
+                  document.querySelector(".face")?.focus();
+                }
+              }}
+            >
+              Новая отметка
+            </Btn>
+          )}
         </div>
       </main>
       {page && (
@@ -261,6 +313,7 @@ function Workspace({ p, save }) {
           >
             {page === "root" ? (
               <>
+                <h2 className="menuTitle">Самочувствие</h2>
                 {Object.entries(menu).map(
                   ([id, [title, Symbol]]) =>
                     (parent || !["view", "receive"].includes(id)) &&
@@ -282,7 +335,7 @@ function Workspace({ p, save }) {
                     ),
                 )}
                 <footer>
-                  <span>1.0.0 RC3</span>
+                  <span>1.0.0 RC4</span>
                   <span className="signature">
                     Matthew │ <b>Vibe</b>
                   </span>

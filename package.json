@@ -1,6 +1,6 @@
 {
   "name": "matthew-feel",
-  "version": "1.0.0-rc.3",
+  "version": "1.0.0-rc.4",
   "private": true,
   "type": "module",
   "dependencies": {
@@ -22,6 +22,8 @@
     "katex": "0.18.2"
   },
   "scripts": {
-    "build": "vite build && node sw-build.mjs"
-  }
+    "build": "vite build && node sw-build.mjs",
+    "test": "node --test tests/protocol.test.js"
+  },
+  "packageManager": "npm@11.21.3"
 }

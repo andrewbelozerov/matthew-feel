@@ -1,0 +1,26 @@
+name: Verify Vibe
+on:
+  push:
+    branches: [work/reg05, source]
+  pull_request:
+    branches: [source]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: |
+          cp -r dist "$RUNNER_TEMP/first"
+          npm run build
+          diff -qr "$RUNNER_TEMP/first" dist

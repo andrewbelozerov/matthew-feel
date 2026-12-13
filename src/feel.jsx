@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Input } from "@openai/apps-sdk-ui/components/Input";
 import { Icon, Btn } from "./ui";
-import { day } from "./data";
+import { RadioGroup } from "@openai/apps-sdk-ui/components/RadioGroup";
+import { day, details } from "./data";
 const names = ["Очень плохо", "Плохо", "Нейтрально", "Хорошо", "Очень хорошо"];
 function Face({ n }) {
   return (
@@ -50,25 +51,94 @@ function Face({ n }) {
     </svg>
   );
 }
-export function FeelScale({ parent, rate }) {
+const light = ["#27835D", "#56836B", "#737373", "#A36E2F", "#B64E5C"];
+const dark = ["#78C8A5", "#ADD2B7", "#B0B0B0", "#E2B877", "#E8939B"];
+export function FeelScale({ parent, rate, row, refine }) {
+  const selected = row?.[7];
   return (
     <section
       className="scaleBox"
       aria-label={parent ? "Наблюдение родителя" : "Моё состояние"}
     >
-      {parent && <h1>Как чувствует себя ребёнок?</h1>}
-      <div className="faces">
-        {names.map((name, n) => (
-          <Btn
-            variant="ghost"
-            className="face"
-            aria-label={name}
-            key={n}
-            onClick={() => rate(n)}
-          >
-            <Face n={n} />
-          </Btn>
-        ))}
+      <h1 aria-live="polite">
+        {selected
+          ? "Отмечено"
+          : row
+            ? parent
+              ? "Что чувствует ребёнок?"
+              : "Что чувствуешь?"
+            : parent
+              ? "Как чувствует себя ребёнок?"
+              : "Как ты сейчас?"}
+      </h1>
+      <div className="register">
+        <div
+          className="faces"
+          role="group"
+          aria-label={row ? "Исправить оценку" : "Выбрать оценку"}
+        >
+          {[4, 3, 2, 1, 0].map((score, i) => {
+            const active = row?.[4] === score;
+            const ink = active ? "var(--ink)" : "currentColor";
+            return (
+              <Btn
+                key={score}
+                variant="ghost"
+                className="face"
+                style={{ "--light": light[i], "--dark": dark[i] }}
+                aria-label={names[score]}
+                aria-pressed={active}
+                onClick={() => rate(score)}
+              >
+                <svg
+                  viewBox="0 0 56 56"
+                  aria-hidden="true"
+                  fill="none"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                >
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r="24"
+                    stroke="currentColor"
+                    fill={active ? "currentColor" : "none"}
+                  />
+                  <circle cx="20" cy="22" r="2" fill={ink} />
+                  <circle cx="36" cy="22" r="2" fill={ink} />
+                  <path d={`M16 34 Q28 ${50 - 8 * i} 40 34`} stroke={ink} />
+                </svg>
+              </Btn>
+            );
+          })}
+        </div>
+        <RadioGroup
+          className="details"
+          direction="col"
+          orientation="vertical"
+          hidden={!row}
+          aria-label="Уточнение"
+          value={selected || ""}
+          onChange={refine}
+        >
+          {Object.entries(details).map(([code, label]) => (
+            <RadioGroup.Item
+              key={code}
+              block
+              value={code}
+              className="detail"
+              onClickCapture={(e) => {
+                if (selected === code && e.target.closest('[role="radio"]')) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  refine(code);
+                }
+              }}
+            >
+              {label}
+            </RadioGroup.Item>
+          ))}
+        </RadioGroup>
       </div>
     </section>
   );
@@ -270,6 +340,7 @@ export function FeelTimeline() {
                 <span aria-label={names[r[4]]} role="img">
                   <Face n={r[4]} />
                 </span>
+                {r[7] && <small>{details[r[7]]}</small>}
                 {original(r)}
               </li>
             ))}

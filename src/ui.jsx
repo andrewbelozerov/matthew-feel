@@ -162,7 +162,8 @@ export function Profile({ p, done }) {
   async function submit(e) {
     e.preventDefault();
     if (busy) return;
-    if (e.currentTarget.contains(document.activeElement)) document.activeElement.blur();
+    if (e.currentTarget.contains(document.activeElement))
+      document.activeElement.blur();
     if (!db.nameOK(name.trim()))
       return error("Введите имя или псевдоним до 32 знаков.");
     lock(true);
@@ -171,7 +172,7 @@ export function Profile({ p, done }) {
         id: p?.id || crypto.randomUUID(),
         role,
         name: name.trim(),
-        ...(p?.secret ? {secret:p.secret} : {}),
+        ...(p?.secret ? { secret: p.secret } : {}),
       };
       await db.save(value);
       done(value);
@@ -218,11 +219,21 @@ export function Receive({ p }) {
     lock(true);
     try {
       const rows = await db.unpack(text, p.secret);
-      const [n, d] = await db.merge(rows);
+      const [n, d, u] = await db.merge(rows);
       change("");
-      set("Добавлено: " + n + " · Уже было: " + d);
-    } catch {
-      set("Не добавлено. Проверьте текст и свободное место.");
+      set(
+        "Добавлено: " +
+          n +
+          (u ? " · Дополнено: " + u : "") +
+          " · Уже было: " +
+          d,
+      );
+    } catch (error) {
+      set(
+        error.message === "Conflict"
+          ? "Данные одной отметки различаются. Сообщение не добавлено."
+          : "Не добавлено. Проверьте текст и свободное место.",
+      );
     } finally {
       lock(false);
     }

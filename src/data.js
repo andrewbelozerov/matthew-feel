@@ -1,7 +1,6 @@
 const enc = new TextEncoder(),
   dec = new TextDecoder("utf-8", { fatal: true });
-const bytes = (s) => enc.encode(s),
-  random = (n) => crypto.getRandomValues(new Uint8Array(n));
+const bytes = (s) => enc.encode(s);
 const base = (b) =>
   btoa(String.fromCharCode(...b))
     .replaceAll("+", "-")
@@ -22,7 +21,7 @@ async function keyText(b) {
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", b));
   return "K1-" + base([...b, ...hash.slice(0, 4)]);
 }
-export const generate = () => keyText(random(32));
+
 export async function key(s) {
   assert(s.length === 51 && s.startsWith("K1-"));
   const b = raw(s.slice(3)).slice(0, 32);
@@ -41,8 +40,22 @@ export const nameOK = (x) =>
   x.length <= 32 &&
   /[\p{L}\p{N}]/u.test(x) &&
   !/[\p{Cc}\p{Cs}\u202a-\u202e\u2066-\u2069]/u.test(x);
+export const details = Object.freeze({
+  worried: "Волнуюсь",
+  sad: "Грустно",
+  company: "Хочется общения",
+  angry: "Злюсь",
+  tired: "Устал",
+  stomach: "Болит живот",
+});
 export function valid(r) {
-  assert(Array.isArray(r) && r.length === 7);
+  assert(
+    Array.isArray(r) &&
+      (r.length === 7 ||
+        (r.length === 8 &&
+          typeof r[7] === "string" &&
+          Object.hasOwn(details, r[7]))),
+  );
   const [id, a, n, role, s, t, o] = r;
   assert(
     uuid(id) &&
@@ -80,29 +93,33 @@ const prefix = "FEEL1:",
     additionalData: bytes(prefix),
     tagLength: 128,
   });
-const plain = "VIBE1:";
+const plain = "VIBE1:",
+  extended = "VIBE2:";
+const encode = (rows) =>
+  (rows.some((r) => r.length === 8) ? extended : plain) + JSON.stringify(rows);
 export async function pack(rows) {
   const out = [];
   let group = [];
   for (const r of rows) {
     valid(r);
-    if (6 + JSON.stringify([...group,r]).length > limit) {
+    if (6 + JSON.stringify([...group, r]).length > limit) {
       assert(group.length);
-      out.push(plain+JSON.stringify(group));
-      group=[];
+      out.push(encode(group));
+      group = [];
     }
     group.push(r);
   }
-  if (group.length) out.push(plain+JSON.stringify(group));
+  if (group.length) out.push(encode(group));
   return out;
 }
 export async function unpack(text, secret) {
   assert(text.length <= 8192);
   const s = text.trim();
   assert(s.length <= limit);
-  if (s.startsWith(plain)) {
+  if (s.startsWith(plain) || s.startsWith(extended)) {
     const rows = JSON.parse(s.slice(6));
     assert(Array.isArray(rows) && rows.length);
+    assert(!s.startsWith(plain) || rows.every((r) => r.length === 7));
     return rows.map(valid);
   }
   assert(secret && s.startsWith(prefix));
@@ -173,11 +190,39 @@ export const save = (p) =>
       m.put(p, "profile");
     };
   });
+// Keep the RC3 tuple intact. RC3 only reads row, id and time.
+const record = (r) => ({
+  id: r[0],
+  time: r[5],
+  row: valid(r).slice(0, 7),
+  ...(r[7] ? { detail: r[7] } : {}),
+});
+const expand = (x) => (x.detail ? [...x.row, x.detail] : x.row);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const add = (r) =>
   run((h, m) => {
-    h.add({ id: r[0], time: r[5], row: valid(r) });
+    h.add(record(r));
     m.put(r[0], "undo");
   });
+export const edit = (before, after) => {
+  valid(after);
+  assert(before.every((v, i) => i === 4 || i === 7 || v === after[i]));
+  return run((h, m, end, tx) => {
+    h.get(before[0]).onsuccess = ({ target }) => {
+      if (!target.result || !same(expand(target.result), before))
+        return tx.abort();
+      // Export closes score correction, but still permits a first refinement.
+      m.get("undo").onsuccess = (e) => {
+        if (
+          e.target.result !== before[0] &&
+          (before[4] !== after[4] || before[7])
+        )
+          return tx.abort();
+        h.put(record(after));
+      };
+    };
+  });
+};
 export const undo = (id) =>
   run((h, m, end, tx) => {
     m.get("undo").onsuccess = (e) => {
@@ -192,7 +237,7 @@ export const snapshot = (p) =>
     h.index("time").getAll().onsuccess = (e) =>
       end(
         e.target.result
-          .map((x) => x.row)
+          .map(expand)
           .filter(
             (r) => p.role === "parent" || (r[1] === p.id && r[3] === "child"),
           ),
@@ -202,28 +247,51 @@ export const day = (a, b) =>
   run(
     (h, m, end) =>
       (h.index("time").getAll(IDBKeyRange.bound(a, b, false, true)).onsuccess =
-        (e) => end(e.target.result.map((x) => x.row))),
+        (e) => end(e.target.result.map(expand))),
     "readonly",
   );
-export function merge(rows) {
-  const u = new Map();
+// Partial order: an identical seven-field prefix may only be enriched.
+function combine(a, b) {
+  if (!same(a.slice(0, 7), b.slice(0, 7)) || (a[7] && b[7] && a[7] !== b[7]))
+    throw Error("Conflict");
+  return a[7] ? a : b;
+}
+export async function merge(rows) {
+  const unique = new Map();
   for (const r of rows) {
     valid(r);
-    assert(!u.has(r[0]) || JSON.stringify(r) === JSON.stringify(u.get(r[0])));
-    u.set(r[0], r);
+    unique.set(r[0], combine(unique.get(r[0]) || r, r));
   }
-  return run((h, m, end, tx) => {
-    let count = 0;
-    m.delete("undo");
-    for (const [id, r] of u)
-      h.get(id).onsuccess = (e) => {
-        const old = e.target.result;
-        if (!old) {
-          h.add({ id: r[0], time: r[5], row: r });
-          count++;
-        } else if (JSON.stringify(old.row) !== JSON.stringify(r))
-          return tx.abort();
-        end([count, rows.length - count]);
-      };
-  });
+  let conflict = false;
+  try {
+    return await run((h, m, end, tx) => {
+      let added = 0,
+        updated = 0;
+      m.delete("undo");
+      for (const [id, r] of unique)
+        h.get(id).onsuccess = ({ target }) => {
+          if (!target.result) {
+            h.add(record(r));
+            added++;
+          } else {
+            const old = expand(target.result);
+            let next;
+            try {
+              next = combine(old, r);
+            } catch {
+              conflict = true;
+              return tx.abort();
+            }
+            if (!old[7] && next[7]) {
+              h.put(record(next));
+              updated++;
+            }
+          }
+          end([added, rows.length - added - updated, updated]);
+        };
+    });
+  } catch (error) {
+    if (conflict) throw Error("Conflict");
+    throw error;
+  }
 }
