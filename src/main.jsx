@@ -1,3 +1,4 @@
+import "./install.js";
 import "./style.css";
 import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -65,11 +66,20 @@ function viewport() {
 viewport();
 for (const t of ["scroll", "resize"])
   window.visualViewport?.addEventListener(t, viewport);
+import {version} from "../package.json";
+function PublicLink(){
+ const url="https://andrewbelozerov.github.io/matthew-feel/";
+ const [status,set]=useState("");
+ return <div><p style={{overflowWrap:"anywhere",userSelect:"text"}}>{url}</p>
+ {navigator.share && <Btn onClick={async()=>{try{await navigator.share({url})}catch(e){if(e.name!=="AbortError")set("Скопируйте ссылку вручную")}}}>Отправить ссылку</Btn>}
+ <Btn onClick={async()=>{try{await navigator.clipboard.writeText(url);set("Ссылка скопирована")}catch{set("Выделите адрес и скопируйте его")}}}>Скопировать ссылку</Btn><p role="status">{status}</p></div>
+}
 const menu = {
-  view: ["Посмотреть", ChartNoAxesColumn],
-  receive: ["Получить", ClipboardPaste],
-  send: ["Поделиться", Share],
   profile: ["Профиль", SlidersHorizontal],
+  view: ["Посмотреть", ChartNoAxesColumn],
+  receive: ["Получить записи", ClipboardPaste],
+  send: ["Отправить записи", Share],
+  link: ["Поделиться приложением", Share],
   install: ["Как установить", Download],
 };
 function Workspace({ p, save }) {
@@ -77,6 +87,8 @@ function Workspace({ p, save }) {
     window.scrollTo(0, 0);
     viewport();
   }, []);
+  const [added, hideInstall] = useState(window.P02.installed());
+  useEffect(()=>{const done=()=>{hideInstall(true);go(x=>x==="install"?"root":x)};window.addEventListener("appinstalled",done);return()=>window.removeEventListener("appinstalled",done)},[]);
   const [page, go] = useState(""),
     [row, setRow] = useState(null),
     [error, tell] = useState(""),
@@ -206,7 +218,7 @@ function Workspace({ p, save }) {
       return;
     }
     let live = true;
-    prepare(undefined);
+    if(last.current!=='send') prepare(undefined);
     if (viewer) return;
     prepareTransfer(p)
       .then((x) => {
@@ -291,12 +303,12 @@ function Workspace({ p, save }) {
           >
             {page === "root" ? (
               <>
-                <h2 className="menuTitle">Самочувствие</h2>
+                
                 {Object.entries(menu).map(
                   ([id, [title, Symbol]]) =>
                     (parent || viewer || !["view", "receive"].includes(id)) &&
                     (!viewer || id !== "send") &&
-                    (id !== "install" || !standalone()) && (
+                    (id !== "install" || !added) && (
                       <Btn
                         className="row"
                         variant="ghost"
@@ -312,7 +324,7 @@ function Workspace({ p, save }) {
                     ),
                 )}
                 <footer>
-                  <span>1.0.0 P04-C2</span>
+                  <span>{version}</span>
                   <span className="signature">
                     Matthew │ <b>Vibe</b>
                   </span>
@@ -336,7 +348,7 @@ function Workspace({ p, save }) {
                   />
                 )}
                 {page === "view" && <PsychologistWorkspace p={p}/>}
-                {page === "install" && <Install />}
+                {page === "link" && <PublicLink />}{page === "install" && <Install />}
                 {page === "receive" && <Receive p={p} />}
                 {page === "send" && <Send batch={batch?.messages ?? (batch===null?null:undefined)} preview={batch} initial={mode} />}
               </>
@@ -357,7 +369,7 @@ function App() {
         if (v) {
           set(v);
           show("ready");
-        } else show(standalone() ? "profile" : "install");
+        } else show(window.P02.first() ? "install" : "profile");
       })
       .catch(() => show("error"));
   }, []);

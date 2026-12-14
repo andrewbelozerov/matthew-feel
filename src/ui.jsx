@@ -44,84 +44,9 @@ const Choice = ({ label, value, set, items }) => (
     </div>
   </div>
 );
-let promptEvent;
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  promptEvent = e;
-  window.dispatchEvent(new Event("installready"));
-});
 export const standalone = () =>
   navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-export function Install({ next }) {
-  const [os, set] = useState(
-    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)
-      ? "iPhone"
-      : "Android",
-  );
-  const [native, ready] = useState(!!promptEvent);
-  useEffect(() => {
-    const f = () => ready(true);
-    window.addEventListener("installready", f);
-    return () => window.removeEventListener("installready", f);
-  }, []);
-  const ios = os === "iPhone";
-  return (
-    <section className="flow install">
-      {next && (
-        <div className="identity">
-          <img src="./assets/vibe-1/icon-192.png" width="60" height="60" alt="" />
-          <div>
-            <h1>Vibe</h1>
-            <p>Самочувствие ребёнка</p>
-          </div>
-        </div>
-      )}
-      {next && <h2>Установка на телефон</h2>}
-      <Choice
-        label="Телефон"
-        value={os}
-        set={set}
-        items={{ iPhone: "iPhone", Android: "Android" }}
-      />
-      <ol aria-live="polite">
-        {(ios
-          ? [
-              "В Safari нажмите «Поделиться».",
-              "Выберите «На экран Домой».",
-              "Включите «Открывать как веб-приложение», если есть такой переключатель. Нажмите «Добавить».",
-            ]
-          : [
-              "В Chrome откройте меню ⋮.",
-              "Выберите «Добавить на главный экран» или «Установить приложение».",
-              "Подтвердите установку.",
-            ]
-        ).map((t) => (
-          <li key={t}>{t}</li>
-        ))}
-      </ol>
-      {!ios && native && (
-        <Btn
-          onClick={async () => {
-            const e = promptEvent;
-            promptEvent = null;
-            ready(false);
-            try {
-              await e.prompt();
-            } catch {}
-          }}
-        >
-          Установить
-        </Btn>
-      )}
-      {next && (
-        <Btn variant={!ios && native ? "ghost" : "solid"} onClick={next}>
-          Продолжить в браузере
-        </Btn>
-      )}
-    </section>
-  );
-}
+export function Install({next}){return next?<m-install ref={el=>{if(el)el.proceed=next}}/>:<m-install manual=""/>}
 function Copy({ value, label = "Копировать" }) {
   const ref = useRef(),
     [msg, set] = useState("");

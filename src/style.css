@@ -606,3 +606,17 @@ main[inert] .actions {
 .actions button {
   white-space: normal;
 }
+
+
+:root{--mf-top:env(safe-area-inset-top,0px);--mf-x:max(calc(50% - 464px),calc(16px + max(env(safe-area-inset-right,0px),env(safe-area-inset-left,0px))));--mf-h:calc(52px + var(--mf-top));scroll-padding-top:var(--mf-h)}
+body .panel{border-radius:20px!important;overscroll-behavior:contain;container-type:inline-size}
+body .panel button.row{height:auto!important;min-height:48px!important;padding:10px 8px!important;gap:12px!important;font:400 1rem/1.375 system-ui!important;white-space:normal!important;text-align:left}
+body .panel button.row svg{width:22px;height:22px;stroke-width:1.75}
+@container (max-width:19rem){body .panel button.row{display:flex!important;padding-inline:2px!important;justify-content:flex-start!important}body .panel button.row svg{display:none!important}}
+body .panel footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.75rem;overflow-wrap:anywhere}
+
+body header{display:grid;grid-template-rows:44px;--pad:calc(4px + var(--mf-top));grid-template-columns:44px minmax(0,1fr) 44px;padding-inline:var(--mf-x);background:var(--bg)}
+body header>button:first-child{grid-area:1/3}
+body header>button:not(:first-child){grid-area:1/1}
+body header>span{line-height:1.25;grid-area:1/2;text-align:center}
+body .panel{left:auto;right:calc(var(--mf-x) + var(--right))}
