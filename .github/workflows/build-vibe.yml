@@ -1,0 +1,26 @@
+name: Build VIBE
+on:
+  push:
+    branches: [source]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: test -f dist/index.html && test -f dist/sw.js && test -f dist/manifest.webmanifest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vibe-dist
+          path: dist/
+          compression-level: 0
+          retention-days: 7
