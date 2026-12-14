@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pack, unpack, mark, details, valid } from "../src/data.js";
+import { mark, details, valid } from "../src/data.js";
+import {packAll,unpackAll,emptyBundle} from "../src/observations.js";
+const pack=children=>packAll({...emptyBundle(),children});
+const unpack=async text=>(await unpackAll(text)).children;
 const person = { id: crypto.randomUUID(), name: "Тест", role: "child" };
 const rows = Array.from({ length: 5 }, (_, i) => mark(person, i)).flatMap(
   (r) => [
@@ -16,8 +19,8 @@ test("35 states and partial batches", async () => {
     (await Promise.all(parts.map((s) => unpack(" " + s + " ")))).flat(),
     rows,
   );
-  assert.match((await pack([rows[0]]))[0], /^VIBE1:/);
-  assert.match((await pack([rows[1]]))[0], /^VIBE2:/);
+  assert.match((await pack([rows[0]]))[0], /^VIBE:/);
+  assert.match((await pack([rows[1]]))[0], /^VIBE:/);
 });
 test("invalid data", async () => {
   const text = (await pack([rows[1]]))[0];
@@ -25,8 +28,8 @@ test("invalid data", async () => {
     "",
     "other",
     text.slice(0, -1),
-    text.replace("VIBE2", "VIBE1"),
-    text.replace("VIBE2", "VIBE3"),
+    text.replace("VIBE:", "VIBE1:"),
+    text.replace("VIBE:", "VIBE3:"),
     text.replace("worried", "unknown"),
     "x".repeat(9000),
   ])

@@ -2,10 +2,11 @@ import React, { useState, useRef, useEffect } from "react";
 import { Button } from "@openai/apps-sdk-ui/components/Button";
 import { Input } from "@openai/apps-sdk-ui/components/Input";
 import { Textarea } from "@openai/apps-sdk-ui/components/Textarea";
-import { SegmentedControl as Switch } from "@openai/apps-sdk-ui/components/SegmentedControl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as db from "./data";
 import { unpackAll, mergeAll } from "./observations";
+import {roleLabel,profileRoleOK} from "./profile-policy.js";
+import {RadioGroup} from "@openai/apps-sdk-ui/components/RadioGroup";
 export const Btn = (props) => (
   <Button color="primary" size="xl" type="button" {...props} />
 );
@@ -21,238 +22,30 @@ const privateInput = {
   autoCapitalize: "none",
   size: "xl",
 };
-const Choice = ({ label, value, set, items }) => (
-  <div className="choice">
-    <Switch size="xl" block aria-label={label} value={value} onChange={set}>
-      {Object.entries(items).map(([v, t]) => (
-        <Switch.Option value={v} key={v}>
-          {t}
-        </Switch.Option>
-      ))}
-    </Switch>
-    <div className="stacked" role="group" aria-label={label}>
-      {Object.entries(items).map(([v, t]) => (
-        <Btn
-          aria-pressed={value === v}
-          key={v}
-          variant={value === v ? "solid" : "outline"}
-          onClick={() => set(v)}
-        >
-          {t}
-        </Btn>
-      ))}
-    </div>
-  </div>
-);
 export const standalone = () =>
   navigator.standalone || matchMedia("(display-mode: standalone)").matches;
 export function Install({next}){return next?<m-install ref={el=>{if(el)el.proceed=next}}/>:<m-install manual=""/>}
-function Copy({ value, label = "Копировать" }) {
-  const ref = useRef(),
-    [msg, set] = useState("");
-  return (
-    <>
-      <Textarea
-        {...privateInput}
-        ref={ref}
-        aria-label="Сообщение Vibe"
-        readOnly
-        value={value}
-        rows={label === "Копировать" ? 4 : 3}
-        autoResize={false}
-        onClick={(e) => e.target.select()}
-      />
-      <Btn
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(value);
-            set("Скопировано");
-          } catch {
-            ref.current.focus();
-            ref.current.select();
-            set("Выберите «Скопировать» в меню телефона.");
-          }
-        }}
-      >
-        {label}
-      </Btn>
-      <p role="status">{msg}</p>
-    </>
-  );
+export function Profile({p,done}){
+ const [role,setRole]=useState(p?.role||''),[name,setName]=useState(p?.name||''),[msg,error]=useState(''),[busy,lock]=useState(false),[correctable,setCorrectable]=useState(!p);
+ useEffect(()=>{let active=true;if(p)db.canCorrectProfile(p).then(v=>{if(active)setCorrectable(v)}).catch(()=>{if(active)setCorrectable(false)});return()=>{active=false}},[p]);
+ async function submit(e){e.preventDefault();if(busy||!profileRoleOK(role))return;if(!db.nameOK(name.trim()))return error('Введите имя или псевдоним.');lock(true);try{const value={id:p?.id||crypto.randomUUID(),role,name:name.trim()};await db.saveProfile(value,p);done(value)}catch{error('Не удалось сохранить. Если уже есть записи, тип пользователя изменить нельзя.');lock(false)}}
+ return <form className="flow" onSubmit={submit}>{!p&&<h1>Кто вы?</h1>}{correctable?<RadioGroup className="profile-roles" direction="col" orientation="vertical" aria-label="Тип пользователя" value={role} onChange={setRole}>{['child','adult'].map(r=><RadioGroup.Item key={r} block value={r}>{roleLabel(r)}</RadioGroup.Item>)}</RadioGroup>:<p>{roleLabel(role)}</p>}
+ <label htmlFor="name">Имя</label><Input {...privateInput} id="name" value={name} onChange={e=>setName(e.target.value)} maxLength={32} placeholder="Имя или псевдоним"/>
+ <p>Тип пользователя можно изменить только до появления записей.</p><p role="alert">{msg}</p><Btn type="submit" disabled={busy||!profileRoleOK(role)||!db.nameOK(name.trim())}>{p?'Сохранить':'Начать'}</Btn></form>;
 }
-export function Profile({ p, done }) {
-  const [role, setRole] = useState(p?.role || "parent"),
-    [name, setName] = useState(p?.name || ""),
-    [msg, error] = useState(""),
-    [busy, lock] = useState(false);
-  async function submit(e) {
-    e.preventDefault();
-    if (busy) return;
-    if (e.currentTarget.contains(document.activeElement))
-      document.activeElement.blur();
-    const displayName = name.trim() || (role === "viewer" ? "Психолог" : "");
-    if (!db.nameOK(displayName))
-      return error("Введите имя или псевдоним до 32 знаков.");
-    lock(true);
-    try {
-      const value = {
-        id: p?.id || crypto.randomUUID(),
-        role,
-        name: displayName,
-        ...(p?.secret ? { secret: p.secret } : {}),
-      };
-      await db.save(value);
-      done(value);
-    } catch {
-      error("Не удалось сохранить профиль. Проверьте хранилище.");
-      lock(false);
-    }
-  }
-  return (
-    <form className="flow" onSubmit={submit}>
-      {p ? (
-        <p>{p.role === "child" ? "Ребёнок" : p.role === "viewer" ? "Психолог · только просмотр" : "Родитель"}</p>
-      ) : (
-        <>
-          <h1>Как будете пользоваться?</h1>
-          <Choice
-            label="Роль"
-            value={role}
-            set={setRole}
-            items={{ parent: "Родитель", child: "Ребёнок", viewer: "Просмотр" }}
-          />
-          {role==="viewer"&&<p>Для психолога: получение и просмотр записей без собственных оценок.</p>}
-        </>
-      )}
-      <label htmlFor="name">Имя или псевдоним</label>
-      <Input
-        {...privateInput}
-        id="name"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        maxLength={32}
-      />
-      <p role="alert">{msg}</p>
-      <Btn type="submit" disabled={busy}>
-        {p ? "Сохранить" : "Начать"}
-      </Btn>
-    </form>
-  );
+export function Receive({p,onReceived}){
+ const [text,change]=useState(''),[msg,set]=useState(''),[busy,lock]=useState(false),[manual,setManual]=useState(false),guard=useRef(false);
+ async function read(value){if(guard.current)return;guard.current=true;lock(true);try{const rows=await unpackAll(value),{added,updated}=await mergeAll(rows,p);change('');setManual(false);set((added+updated?'Записи добавлены: '+(added+updated):'Новых записей нет.'));onReceived?.()}catch(e){set(e.message==='Conflict'?'Записи различаются. Ничего не добавлено.':'Не удалось добавить записи. Проверьте сообщение.');setManual(true);change(value)}finally{guard.current=false;lock(false)}}
+ async function paste(){if(guard.current)return;guard.current=true;lock(true);let value;try{value=await navigator.clipboard.readText()}catch{setManual(true);set('Вставьте сообщение в поле ниже.')}finally{guard.current=false;lock(false)}if(value?.trim())read(value);else if(value!==undefined){setManual(true);set('Буфер обмена пуст.')}}
+ return <div className="flow"><p>Скопируйте сообщение Vibe из чата.</p><Btn disabled={busy} onClick={paste}>Вставить</Btn>{manual&&<><label htmlFor="received">Сообщение</label><Textarea {...privateInput} id="received" rows={4} autoResize={false} readOnly={busy} value={text} onChange={e=>change(e.target.value)}/><Btn disabled={busy||!text.trim()} onClick={()=>read(text)}>Добавить</Btn></>}<p role="status">{msg}</p></div>;
 }
-export function Receive({ p }) {
-  const [text, change] = useState(""),
-    [msg, set] = useState(""),
-    [busy, lock] = useState(false);
-  async function read() {
-    lock(true);
-    try {
-      const rows = await unpackAll(text, p.secret);
-      const {added:n, duplicate:d, updated:u, contextAdded:c} = await mergeAll(rows,p);
-      change("");
-      set(
-        "Добавлено: " +
-          n +
-          (u ? " · Дополнено: " + u : "") +
-          " · Уже было: " +
-          d + (c ? " · Дней контекста: " + c : ""),
-      );
-    } catch (error) {
-      set(
-        error.message === "Conflict"
-          ? "Записи или школьный контекст различаются. Сообщение не добавлено."
-          : "Не добавлено. Проверьте текст и свободное место.",
-      );
-    } finally {
-      lock(false);
-    }
-  }
-  return (
-    <div className="flow">
-      <label htmlFor="received">Вставьте сообщение из чата</label>
-      <Textarea
-        {...privateInput}
-        autoResize={false}
-        rows={4}
-        id="received"
-        readOnly={busy}
-        value={text}
-        onChange={(e) => {
-          change(e.target.value);
-          set("");
-        }}
-      />
-      <Btn disabled={!text.trim() || busy} onClick={read}>
-        Добавить
-      </Btn>
-      <p className="response" role="status">
-        {msg}
-      </p>
-    </div>
-  );
-}
-export function Send({ batch, initial, preview }) {
-  const [i, move] = useState(0),
-    [mode, set] = useState(initial),
-    [busy, lock] = useState(false);
-  useEffect(() => set(initial), [initial]);
-  if (!batch?.length)
-    return (
-      <p role="status">
-        {batch ? "Пока нет отметок." : "Не удалось подготовить сообщение."}
-      </p>
-    );
-  const value = batch[i];
-  return (
-    <div className="flow">
-      {preview&&<><p>Будет передано: {preview.counts.legacy+preview.counts.observations} отметок{preview.counts.contexts?` · ${preview.counts.contexts} дней контекста`:""}.</p><p>Авторы: {preview.authors.join(", ")||"нет отметок"}.</p><p>Вы сами выбираете, кому отправить. Отправляйте только доверенным людям: текст не зашифрован. {batch.length>1?"Передайте все сообщения.":""}</p>{batch.some(s=>s.startsWith("VIBE3:"))&&<p>Получателю нужна версия VIBE с поддержкой VIBE3.</p>}</>}
-      {batch.length > 1 && (
-        <div className="line">
-          <Icon
-            label="Предыдущее сообщение"
-            disabled={!i || busy}
-            onClick={() => move(i - 1)}
-          >
-            <ChevronLeft />
-          </Icon>
-          <span>
-            Сообщение {i + 1} из {batch.length}
-          </span>
-          <Icon
-            disabled={i === batch.length - 1 || busy}
-            label="Следующее сообщение"
-            onClick={() => move(i + 1)}
-          >
-            <ChevronRight />
-          </Icon>
-        </div>
-      )}
-      {mode === "copy" ? (
-        <>
-          <p>Скопируйте текст и вставьте в семейный чат.</p>
-          <Copy key={i} value={value} />
-        </>
-      ) : (
-        <>
-          <Btn
-            disabled={busy}
-            onClick={async () => {
-              lock(true);
-              try {
-                await navigator.share({ text: value });
-              } catch (e) {
-                if (e.name !== "AbortError") set("copy");
-              } finally {
-                lock(false);
-              }
-            }}
-          >
-            Отправить сообщение
-          </Btn>
-          <Btn variant="ghost" onClick={() => set("copy")}>
-            Копировать вручную
-          </Btn>
-        </>
-      )}
-    </div>
-  );
+export function Send({batch,preview,adult}){
+ const [i,move]=useState(0),[busy,lock]=useState(false),[msg,set]=useState(''),[manual,show]=useState(false),ref=useRef(),guard=useRef(false);
+ if(batch===undefined)return <p role="status">Подготовка записей…</p>;
+ if(!batch?.length)return <p role="status">{batch?'За эту неделю нет записей.':'Не удалось подготовить записи.'}</p>;
+ const value=batch[i];
+ async function copy(){if(guard.current)return;guard.current=true;lock(true);try{await navigator.clipboard.writeText(value);set('Скопировано. Вставьте в чат.')}catch{show(true);set('Выделите сообщение и скопируйте.')}finally{lock(false);guard.current=false}}
+ async function send(){if(guard.current)return;guard.current=true;lock(true);try{await navigator.share({text:value})}catch(e){if(e.name!=='AbortError'){show(true);set('Используйте копирование.')}}finally{lock(false);guard.current=false}}
+ function step(n){move(n);set('');show(false)}
+ return <div className="flow">{preview&&<p>{adult?"Записи за неделю: ":"Ваши записи за неделю: "}{preview.counts.children+preview.counts.observations}</p>}<p>Отправляйте только доверенным людям: сообщения не зашифрованы.</p>{batch.length>1&&<><div className="line"><Icon label="Предыдущее сообщение" disabled={!i||busy} onClick={()=>step(i-1)}><ChevronLeft/></Icon><span>{i+1} из {batch.length}</span><Icon label="Следующее сообщение" disabled={i===batch.length-1||busy} onClick={()=>step(i+1)}><ChevronRight/></Icon></div><p>Отправьте все части.</p></>}{navigator.share&&<Btn disabled={busy} onClick={send}>Отправить</Btn>}<Btn variant={navigator.share?'outline':'solid'} disabled={busy} onClick={copy}>Копировать</Btn>{manual&&<Textarea {...privateInput} ref={ref} readOnly aria-label="Сообщение Vibe" value={value} rows={4} autoResize={false} onClick={e=>e.target.select()}/>}<p role="status">{msg}</p></div>;
 }

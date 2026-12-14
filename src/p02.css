@@ -9,9 +9,6 @@ main:has(.p02-recorder){padding-top:max(calc(var(--pad) + 52px), min(8svh,84px))
 .p02-label{color:var(--mut);font-size:.875rem;}
 .p02-scale:first-child .p02-label{text-align:center;}
 .p02-recorder .faces{grid-template-rows:repeat(5,62px);gap:2px;}
-.p02-activity{display:grid;gap:8px;}
-.p02-activity label.detail{min-height:64px;overflow-wrap:anywhere;}
-.p02-activity small,.p02-time small,.p02-list small,.p02-context small{display:block;color:var(--mut);font-size:.78rem;font-weight:400;}
 .p02-draft{display:grid;gap:8px;min-width:0;}
 .p02-draft label{font-size:.875rem;color:var(--mut);}
 .p02-buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;}
@@ -28,5 +25,5 @@ main:has(.p02-recorder){padding-top:max(calc(var(--pad) + 52px), min(8svh,84px))
 .p02-list strong{font-weight:500;}
 .p02-time{font-variant-numeric:tabular-nums;color:var(--mut);}
 .p02-legacy{margin-top:12px;}
-@media(max-width:340px){.p02-scales{gap:5px;grid-template-columns:minmax(70px,1fr) minmax(0,1.5fr)}.p02-activity label.detail{padding:5px}}
+@media(max-width:340px){.p02-scales{gap:5px;grid-template-columns:minmax(70px,1fr) minmax(0,1.5fr)}}
 @media(max-width:260px){.p02-scales{grid-template-columns:1fr}}

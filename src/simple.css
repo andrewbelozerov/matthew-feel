@@ -1,0 +1,51 @@
+/* One registrar geometry, one navigation and one modal surface. */
+body header.app-header{display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:minmax(44px,auto);align-items:center;gap:4px;pointer-events:none;}
+body header.app-header .app-menu{grid-area:1/2;justify-self:end;}
+.app-tabs{grid-area:1/1;justify-self:center;max-width:100%;display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--color-surface-secondary);pointer-events:auto;}
+body .app-tabs button{min-height:38px;min-width:0;font-size:.875rem;padding:5px 12px;font-weight:400;}
+body .app-tabs button[aria-pressed=true]{background:var(--bg);font-weight:500;}
+main.app-record{align-content:start;justify-items:center;}
+.shared-register{min-width:0;}
+.shared-register .register{grid-template-columns:64px minmax(0,1fr);}
+.shared-register .register .faces{grid-template-rows:repeat(5, minmax(62px,1fr));}
+.shared-register .shared-actions{margin-top:clamp(12px,3svh,32px);}
+/* The face column never stretches with the matrix. Both roles keep the REG05 anchor. */
+.shared-register .register .faces{height:clamp(336px,48svh,460px);align-self:start;}
+.adult-matrix{display:grid;gap:4px;min-width:0;align-content:start;}
+body .adult-matrix .usual-mark{min-height:44px;width:100%;border-radius:999px;}
+.matrix-head,.matrix-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;text-align:center;}
+.matrix-head{font-size:.75rem;color:var(--mut);overflow-wrap:anywhere;}
+.matrix-row{display:grid;gap:0;min-width:0;}
+.matrix-label{font-size:.875rem;line-height:1.25;overflow-wrap:anywhere;}
+body .adult-matrix .matrix-cell{min-width:0;min-height:44px;padding:0;border-radius:10px;}
+body .adult-matrix .matrix-cell[aria-pressed=true]{background:var(--color-surface-tertiary);}
+/* At extreme zoom give the matrix full width instead of clipping controls. */
+.shared-register{container-type:inline-size;}
+@container (max-width:235px){.shared-register .register:has(.adult-matrix){grid-template-columns:minmax(0,1fr)} .shared-register .register:has(.adult-matrix) .faces{justify-self:start;width:64px}}
+.adult-extra{display:grid;gap:8px;margin-top:8px;}
+.adult-clear{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;}
+.adult-clear button{font-size:.8rem;}
+.shared-register .p02-draft{padding:0 4px;}
+.profile-roles{display:grid;gap:8px;}
+.profile-roles label{min-height:48px;display:flex;align-items:center;}
+.family-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(26rem,calc(100% - 32px));max-width:calc(100% - 32px);max-height:calc(var(--vh,100dvh) - 32px);padding:12px;overflow:auto;overscroll-behavior:contain;container-type:inline-size;border:0;border-radius:20px;background:var(--bg);color:var(--color-text);box-shadow:0 8px 32px #0003;}
+.family-dialog::backdrop{background:rgb(0 0 0 / 28%);}
+.family-dialog-head{position:sticky;top:-12px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;background:var(--bg);z-index:1;padding-bottom:4px;}
+.family-dialog-head h2{font-size:1.0625rem;font-weight:500;text-align:center;overflow-wrap:anywhere;}
+.family-dialog-body{min-width:0;}
+.family-menu{display:grid;gap:2px;}
+body .family-menu-row{display:flex;justify-content:flex-start;width:100%;min-height:48px;padding:8px 12px;font:400 1rem/1.35 var(--font-sans);text-align:left;}
+body .family-menu-row > span:last-child{display:flex;align-items:center;gap:12px;width:100%;min-width:0;}
+.family-menu-row svg{width:20px;height:20px;flex:none;stroke-width:1.75;}
+.family-menu-row > span:last-child > span{flex:1;min-width:0;white-space:normal;}
+.family-menu-row svg:last-child{margin-left:auto;}
+.family-footer{font-size:.75rem;color:var(--mut);display:flex;justify-content:space-between;padding:12px 12px 4px;gap:8px;flex-wrap:wrap;}
+.public-address{user-select:all;overflow-wrap:anywhere;}
+main.app-view{padding-top:calc(max(4px,var(--mf-top)) + 62px);justify-items:center;}
+@media (max-width:360px){body .app-tabs button{padding-inline:6px;} .family-dialog{width:calc(100% - 20px);max-width:calc(100% - 20px);padding:8px;} .family-dialog-head{top:-8px;}}
+@container (max-width:15rem){.family-menu-row svg:last-child{display:none;}}
+main.app-record{padding-top:max(calc(var(--ux-head-height,52px) + 12px),min(16svh,164px));}
+main.app-view{padding-top:calc(var(--ux-head-height,52px) + 12px);}
+
+.transfer-week{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;text-align:center;}
+.transfer-week span{min-width:0;overflow-wrap:anywhere;}

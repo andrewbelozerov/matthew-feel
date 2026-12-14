@@ -1,7 +1,8 @@
-// Parent-only serial coordinator. Child REG05 remains on its own original path.
-import {blank,observation,hasContent,parseLocal,localTime,parentRepo,NOTE_LIMIT} from './observations.js';
-export class ParentSession {
-  constructor(profile,{repo=parentRepo,now=()=>Date.now(),clock=()=>performance.now(),offset=()=>-new Date().getTimezoneOffset()||0,id=()=>crypto.randomUUID(),notify=()=>{}}={}) {
+// Adult-only serial coordinator. Child REG05 remains on its own original path.
+import {blank,observation,hasContent,parseLocal,localTime,adultRepo,NOTE_LIMIT} from './observations.js';
+import {toggleSign} from './signs.js';
+export class AdultSession {
+  constructor(profile,{repo=adultRepo,now=()=>Date.now(),clock=()=>performance.now(),offset=()=>-new Date().getTimezoneOffset()||0,id=()=>crypto.randomUUID(),notify=()=>{}}={}) {
     this.profile=profile;this.repo=repo;this.now=now;this.clock=clock;this.offset=offset;this.id=id;this.notify=notify;
     this.row=null;this.deadline=0;this.queue=Promise.resolve();this.pending=0;this.errors=[];this.draft=null;this.draftVersion=0;
   }
@@ -30,13 +31,20 @@ export class ParentSession {
       await this.repo.undo(r);this.reset();return 'undone';
     }
     const data={...(r||blank())};
-    if(op.type==='score'||op.type==='activity'){
+    if(['score','sign'].includes(op.type)&&r?.eventAt!=null)return 'dated';
+    if(op.type==='score'){
       if(data[op.type]===op.value)return 'noop';data[op.type]=op.value;
+    }else if(op.type==='sign'){
+      const signs=toggleSign(data.signs||[],op.value,op.level);
+      data.signs=signs;
+      // Unchecking the only sign removes only the current unlocked mark, not old history or an unsaved note draft.
+      if(r&&!hasContent(data)){await this.repo.undo(r);this.row=null;this.deadline=0;this.notify();return 'removed';}
     }else if(op.type==='clear'){
-      if(!r||!['score','activity'].includes(op.field)||data[op.field]===null)return 'noop';data[op.field]=null;
+      if(!r||op.field!=='score'||data[op.field]===null)return 'noop';data[op.field]=null;
     }else if(op.type==='saveDraft'){
       if(!op.draft)return 'noop';
       data.note=op.draft.note.trim();data.source=op.draft.source;data.eventAt=parseLocal(op.draft.eventLocal);
+      if(data.eventAt!=null&&(data.score!==null||data.signs?.length))return 'dated';
       if(data.note.length>NOTE_LIMIT)throw Error('Наблюдение слишком длинное');
     }else throw Error('Invalid operation');
     if(!hasContent(data))return 'invalid';

@@ -16,9 +16,11 @@ import {
 import * as db from "./data";
 import { Install, Profile, Receive, Send, standalone, Btn, Icon } from "./ui";
 import { FeelScale } from "./feel";
-import { ParentRecorder } from "./parent";
-import { PsychologistWorkspace } from "./workspace.jsx";
-import { prepareTransfer } from "./observations";
+import { AdultRecorder } from "./parent";
+import {RecorderActions} from "./registrar";
+import { ObservationView } from "./workspace.jsx";
+import "./simple.css";
+import { prepareTransfer, localDate, transferWeek, adjacentWeek } from "./observations";
 const theme = matchMedia("(prefers-color-scheme: dark)");
 function sync() {
   document.documentElement.dataset.theme = theme.matches ? "dark" : "light";
@@ -69,23 +71,22 @@ for (const t of ["scroll", "resize"])
 import {version} from "../package.json";
 function PublicLink(){
  const url="https://andrewbelozerov.github.io/matthew-feel/";
- const [status,set]=useState("");
- return <div><p style={{overflowWrap:"anywhere",userSelect:"text"}}>{url}</p>
- {navigator.share && <Btn onClick={async()=>{try{await navigator.share({url})}catch(e){if(e.name!=="AbortError")set("Скопируйте ссылку вручную")}}}>Отправить ссылку</Btn>}
- <Btn onClick={async()=>{try{await navigator.clipboard.writeText(url);set("Ссылка скопирована")}catch{set("Выделите адрес и скопируйте его")}}}>Скопировать ссылку</Btn><p role="status">{status}</p></div>
+ const [status,set]=useState(''),[show,reveal]=useState(false);
+ return <div className="flow">{navigator.share&&<Btn onClick={async()=>{try{await navigator.share({url})}catch(e){if(e.name!=='AbortError'){reveal(true);set('Используйте копирование.')}}}}>Отправить ссылку</Btn>}
+ <Btn variant={navigator.share?'outline':'solid'} onClick={async()=>{try{await navigator.clipboard.writeText(url);set('Ссылка скопирована')}catch{reveal(true);set('Выделите адрес и скопируйте.')}}}>Копировать ссылку</Btn>
+ <Btn size="sm" variant="ghost" onClick={()=>reveal(v=>!v)}>{show?'Скрыть адрес':'Показать адрес'}</Btn>{show&&<p className="public-address">{url}</p>}<p>Записи не передаются.</p><p role="status">{status}</p></div>;
 }
-const menu = {
-  profile: ["Профиль", SlidersHorizontal],
-  view: ["Посмотреть", ChartNoAxesColumn],
-  receive: ["Получить записи", ClipboardPaste],
-  send: ["Отправить записи", Share],
-  link: ["Поделиться приложением", Share],
-  install: ["Как установить", Download],
-};
+const weekFormat=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+function weekText(day){const {start,end}=transferWeek(day),a=new Date(start+'T00:00:00Z'),b=new Date(end+'T00:00:00Z');return weekFormat.formatRange?weekFormat.formatRange(a,b):weekFormat.format(a)+' — '+weekFormat.format(b);}
+const menu={send:['Отправить записи',Share],receive:['Получить записи',ClipboardPaste],profile:['Профиль',SlidersHorizontal],link:['Поделиться приложением',Share],install:['Как установить',Download]};
 function Workspace({ p, save }) {
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
     viewport();
+    const h=document.querySelector('.app-header');
+    const syncHeight=()=>{if(h)document.documentElement.style.setProperty('--ux-head-height',h.getBoundingClientRect().height+'px')};
+    syncHeight();const observer=new ResizeObserver(syncHeight);if(h)observer.observe(h);
+    return()=>observer.disconnect();
   }, []);
   const [added, hideInstall] = useState(window.P02.installed());
   useEffect(()=>{const done=()=>{hideInstall(true);go(x=>x==="install"?"root":x)};window.addEventListener("appinstalled",done);return()=>window.removeEventListener("appinstalled",done)},[]);
@@ -94,9 +95,9 @@ function Workspace({ p, save }) {
     [error, tell] = useState(""),
     [undoable, allow] = useState(false),
     [batch, prepare] = useState(undefined),
-    [mode, choose] = useState("copy");
-  const parent = p.role === "parent",
-    viewer = p.role === "viewer",
+    [sendDay,setSendDay]=useState(()=>localDate(Date.now())),
+    [tab,setTab]=useState("record"),[refreshKey,reload]=useState(0),[viewDay,setViewDay]=useState(()=>localDate(Date.now()));
+  const parent = p.role === "adult",
     recorder = useRef(null),
     opening = useRef(false),
     btn = useRef(),
@@ -130,8 +131,8 @@ function Workspace({ p, save }) {
     const session = epoch.current;
     tell("");
     try {
-      if (row) await db.edit(row, next);
-      else await db.add(next);
+      if (row) await db.edit(row, next,p);
+      else await db.add(next,p);
       if (session !== epoch.current || document.hidden) return;
       setRow(next);
       if (!row) {
@@ -151,6 +152,7 @@ function Workspace({ p, save }) {
     if (row[4] !== score) write(row.map((v, i) => (i === 4 ? score : v)));
   }
   function refine(code) {
+    if(!row)return;
     const next = row.slice(0, 7);
     if (code !== row[7]) next.push(code);
     write(next);
@@ -159,7 +161,7 @@ function Workspace({ p, save }) {
     if (guard.current || performance.now() >= deadline.current) return;
     guard.current = true;
     try {
-      await db.undo(row[0]);
+      await db.undo(row[0],p);
       clear();
     } catch {
       tell("Не удалось отменить");
@@ -167,197 +169,49 @@ function Workspace({ p, save }) {
       guard.current = false;
     }
   }
-  async function openPage(id) {
-    if (opening.current || guard.current) return;
-    opening.current = true;
-    try {
-      if (parent && !await recorder.current?.finish()) return;
-      clear();
-      go(id);
-    } finally { opening.current = false; }
+  async function finishRecord(){
+    if(opening.current||guard.current)return false;
+    opening.current=true;
+    try{if(parent&&tab==='record'&&!await recorder.current?.finish())return false;clear();return true;}
+    finally{opening.current=false;}
   }
-  function close() {
-    go("");
-    prepare(undefined);
-    last.current = "";
-    btn.current.focus({ preventScroll: true });
+  async function switchTab(next){if(next===tab||page)return;if(tab==='record'&&!await finishRecord())return;setTab(next);window.scrollTo(0,0);}
+  function close(){go('');prepare(undefined);last.current='';requestAnimationFrame(()=>btn.current?.focus({preventScroll:true}));}
+  function back(){go('root');prepare(undefined);}
+  async function enter(id){
+    if(['send','receive','profile'].includes(id)&&!await finishRecord()){close();return;}
+    last.current=id;prepare(undefined);if(id==='send')setSendDay(localDate(Date.now()));go(id);
   }
-  useLayoutEffect(() => {
-    if (!page) return;
-    const el = panel.current;
-    el.scrollTop = 0;
-    const focus =
-      el.querySelector('[data-go="' + last.current + '"]') ||
-      el.querySelector("button");
-    focus?.focus({ preventScroll: true });
-    focus?.scrollIntoView({ block: "nearest" });
-    function trap(e) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        page === "root" ? close() : go("root");
-      }
-      if (e.key !== "Tab") return;
-      const list = [
-        btn.current,
-        ...el.querySelectorAll("button:not(:disabled),input,textarea,select,[tabindex=\"0\"]"),
-      ].filter((b) => b.tabIndex >= 0 && b.getClientRects().length);
-      if (e.shiftKey && document.activeElement === list[0]) {
-        e.preventDefault();
-        list.at(-1)?.focus();
-      } else if (!e.shiftKey && document.activeElement === list.at(-1)) {
-        e.preventDefault();
-        list[0].focus();
-      }
-    }
-    document.addEventListener("keydown", trap);
-    return () => document.removeEventListener("keydown", trap);
-  }, [page]);
-  useEffect(() => {
-    if (page !== "root") {
-      if (page !== "send") prepare(undefined);
-      return;
-    }
-    let live = true;
-    if(last.current!=='send') prepare(undefined);
-    if (viewer) return;
-    prepareTransfer(p)
-      .then((x) => {
-        if (live) prepare(x);
-      })
-      .catch(() => {
-        if (live) prepare(null);
-      });
-    return () => {
-      live = false;
-    };
-  }, [page, p]);
-  function enter(id) {
-    last.current = id;
-    if (id === "send") choose(navigator.share ? "share" : "copy");
-    go(id);
-  }
-  return (
-    <>
-      <header>
-        <Btn
-          variant="ghost"
-          className="icon"
-          uniform
-          aria-label={page ? "Закрыть" : "Меню"}
-          aria-expanded={!!page}
-          ref={btn}
-          onClick={() => {
-            if (page) close();
-            else openPage("root");
-          }}
-        >
-          {page ? <X /> : <Menu />}
-        </Btn>
-        {(parent || viewer) && !page && (
-          <>
-            <span>{p.name}</span>
-            <Icon
-              label="Посмотреть"
-              onClick={() => openPage("view")}
-            >
-              <ChartNoAxesColumn />
-            </Icon>
-          </>
-        )}
-      </header>
-      <main inert={!!page}>
-        {parent ? <ParentRecorder ref={recorder} p={p}/> : viewer ? <section className="flow"><h1>Наблюдения</h1><Btn onClick={()=>openPage("receive")}>Получить записи</Btn><Btn variant="soft" onClick={()=>openPage("view")}>Посмотреть</Btn></section> : <>
-        <FeelScale parent={parent} rate={rate} row={row} refine={refine} />
-        <div className="actions">
-          <span role="status">
-            {error || (row && !row[7] ? "Отмечено" : "")}
-          </span>
-          {undoable && (
-            <Btn variant="ghost" onClick={cancel}>
-              Отменить
-            </Btn>
-          )}
-          {row && (
-            <Btn
-              variant="soft"
-              onClick={() => {
-                if (!guard.current) {
-                  clear();
-                  document.querySelector(".face")?.focus();
-                }
-              }}
-            >
-              Новая отметка
-            </Btn>
-          )}
-        </div></>}
-      </main>
-      {page && (
-        <>
-          <div className="shade" onClick={close} />
-          <section
-            className="panel"
-            role="dialog"
-            aria-label={menu[page]?.[0] || "Меню"}
-            ref={panel}
-          >
-            {page === "root" ? (
-              <>
-                
-                {Object.entries(menu).map(
-                  ([id, [title, Symbol]]) =>
-                    (parent || viewer || !["view", "receive"].includes(id)) &&
-                    (!viewer || id !== "send") &&
-                    (id !== "install" || !added) && (
-                      <Btn
-                        className="row"
-                        variant="ghost"
-                        key={id}
-                        data-go={id}
-                        disabled={id === "send" && batch === undefined}
-                        onClick={() => enter(id)}
-                      >
-                        <Symbol />
-                        <span>{title}</span>
-                        <ChevronRight />
-                      </Btn>
-                    ),
-                )}
-                <footer>
-                  <span>{version}</span>
-                  <span className="signature">
-                    Matthew │ <b>Vibe</b>
-                  </span>
-                </footer>
-              </>
-            ) : (
-              <>
-                <div className="level">
-                  <Icon label="Назад" onClick={() => go("root")}>
-                    <ChevronLeft />
-                  </Icon>
-                  <h2>{menu[page][0]}</h2>
-                </div>
-                {page === "profile" && (
-                  <Profile
-                    p={p}
-                    done={(v) => {
-                      save(v);
-                      close();
-                    }}
-                  />
-                )}
-                {page === "view" && <PsychologistWorkspace p={p}/>}
-                {page === "link" && <PublicLink />}{page === "install" && <Install />}
-                {page === "receive" && <Receive p={p} />}
-                {page === "send" && <Send batch={batch?.messages ?? (batch===null?null:undefined)} preview={batch} initial={mode} />}
-              </>
-            )}
-          </section>
-        </>
-      )}
-    </>
-  );
+  useLayoutEffect(()=>{
+    if(!page)return;const el=panel.current;if(!el)return;if(!el.open)el.showModal();el.scrollTop=0;
+    const focus=page==='root'&&last.current?el.querySelector('[data-go="'+last.current+'"]'):null;
+    (focus||el.querySelector('button'))?.focus({preventScroll:true});
+  },[page]);
+  useEffect(()=>{
+    if(page!=='send')return;
+    let live=true;prepare(undefined);
+    prepareTransfer(p,sendDay).then(x=>{if(live)prepare(x)}).catch(()=>{if(live)prepare(null)});
+    return()=>{live=false};
+  },[page,p,sendDay]);
+  function nextChild(){if(!guard.current){clear();document.querySelector('.face')?.focus();}}
+  return <>
+    <header className="app-header">
+      {parent&&<div className="app-tabs" role="group" aria-label="Раздел"><Btn size="sm" variant="ghost" aria-pressed={tab==='record'} onClick={()=>switchTab('record')}>Отметить</Btn><Btn size="sm" variant="ghost" aria-pressed={tab==='view'} onClick={()=>switchTab('view')}>Посмотреть</Btn></div>}
+      <Btn variant="ghost" className="icon app-menu" uniform aria-label="Меню" aria-expanded={!!page} ref={btn} onClick={()=>go('root')}><Menu/></Btn>
+    </header>
+    <main className={parent&&tab==='view'?'app-view':'app-record'}>
+      {parent?(tab==='view'?<ObservationView p={p} refreshKey={refreshKey} day={viewDay} setDay={setViewDay}/>:<AdultRecorder ref={recorder} p={p}/>):<FeelScale rate={rate} row={row} refine={refine}><RecorderActions status={error||(row&&!row[7]?'Отмечено':'')} undoable={undoable} hasRow={!!row} onUndo={cancel} onNew={nextChild}/></FeelScale>}
+    </main>
+    {page&&<dialog className="family-dialog" aria-label={menu[page]?.[0]||'Меню'} ref={panel} onCancel={e=>{e.preventDefault();page==='root'?close():back();}} onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}}}>
+      <div className="family-dialog-head">{page!=='root'?<Icon label="Назад" onClick={back}><ChevronLeft/></Icon>:<span/>}<h2>{menu[page]?.[0]||'Vibe'}</h2><Icon label="Закрыть" onClick={close}><X/></Icon></div>
+      {page==='root'?<><nav className="family-menu">{Object.entries(menu).map(([id,[title,Symbol]])=>(parent||id!=='receive')&&(id!=='install'||!added)&&<Btn key={id} className="family-menu-row" variant="ghost" data-go={id} onClick={()=>enter(id)}><Symbol/><span>{title}</span><ChevronRight/></Btn>)}</nav><footer className="family-footer"><span>Matthew │ Vibe</span><span>{version}</span></footer></>:<div className="family-dialog-body">
+        {page==='profile'&&<Profile p={p} done={v=>{save(v);close();}}/>}
+        {page==='link'&&<PublicLink/>}{page==='install'&&<Install/>}
+        {page==='receive'&&<Receive p={p} onReceived={()=>reload(v=>v+1)}/>}
+        {page==='send'&&<><div className="flow"><div className="transfer-week" role="group" aria-label="Неделя передачи"><Icon label="Предыдущая неделя" disabled={transferWeek(sendDay).start==='1970-01-01'} onClick={()=>{prepare(undefined);setSendDay(adjacentWeek(sendDay,-1));}}><ChevronLeft/></Icon><span>{weekText(sendDay)}</span><Icon label="Следующая неделя" disabled={transferWeek(sendDay).start>=transferWeek(localDate(Date.now())).start} onClick={()=>{prepare(undefined);setSendDay(adjacentWeek(sendDay,1));}}><ChevronRight/></Icon></div></div><Send key={transferWeek(sendDay).start} batch={batch?.messages??(batch===null?null:undefined)} preview={batch} adult={parent}/></>}
+      </div>}
+    </dialog>}
+  </>;
 }
 function App() {
   const [p, set] = useState(null),
@@ -373,7 +227,7 @@ function App() {
       })
       .catch(() => show("error"));
   }, []);
-  if (stage === "ready") return <Workspace p={p} save={set} />;
+  if (stage === "ready") return <Workspace key={p.id+":"+p.role} p={p} save={set} />;
   return (
     <main className="setup">
       {stage === "error" ? (

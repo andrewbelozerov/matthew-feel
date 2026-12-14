@@ -1,48 +1,35 @@
-/* Scope to the reader. REG05 and the parent recorder are not affected. */
-.panel:has(.w-workspace){width:min(64rem,100% - var(--left) - var(--right) - 2 * var(--edge));}
-.w-workspace{gap:1rem;padding:4px;min-width:0;container-type:inline-size;}
-.w-workspace h1{font-size:1.25rem;}
-.w-workspace h2{font-size:1rem;}
-.w-top,.w-period,.w-controls,.w-left,.w-overview,.w-right,.w-days,.w-chronology{display:grid;gap:.6rem;min-width:0;}
-.w-period{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));align-items:end;}
-.w-period label,.w-detail label{display:block;color:var(--mut);font-size:.85rem;margin-bottom:4px;}
-.w-period input{width:100%;min-width:0;max-width:100%;font-size:max(16px,1rem);}
-.w-period p{grid-column:1/-1;}
-.w-authors,.w-zoom,.w-day-head{display:flex;align-items:center;gap:4px;flex-wrap:wrap;}
-.w-authors button{max-width:100%;overflow-wrap:anywhere;}
-.w-authors button[aria-pressed=false]{opacity:.65;}
-.w-detail{min-width:0;max-width:20rem;}
-.w-columns{display:grid;grid-template-columns:minmax(0,1fr);gap:1.2rem;align-items:start;}
-.w-left,.w-right{scroll-margin-top:3.25rem;}
-.w-page{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px;align-items:center;text-align:center;font-size:.84rem;color:var(--mut);}
-.w-page button{min-width:44px;padding:0;}
-body .w-days button.w-day{display:flex;justify-content:flex-start;align-items:center;gap:8px;width:100%;min-height:64px;padding:6px 8px;text-align:left;border-radius:var(--radius-lg);font-weight:400;}
-.w-day[aria-current=date]{background:var(--color-surface-secondary);outline:1px solid var(--color-border);}
-.w-day-label{display:grid;gap:3px;flex:0 1 40%;min-width:0;}
-.w-day-label strong{font-size:.875rem;font-weight:500;}
-.w-day-label small,.w-day-plot small,.w-empty-mini,.w-axis{font-size:.75rem;color:var(--mut);overflow-wrap:anywhere;}
-.w-day-plot{display:grid;gap:2px;flex:1 1 60%;min-width:0;}
-.w-mini{display:block;width:100%;height:48px;overflow:visible;}
-.w-trace{color:var(--lightInk);}
-[data-theme=dark] .w-trace{color:var(--darkInk);}
-.w-day-head{justify-content:space-between;}
-.w-zoom{justify-content:flex-end;}
-.w-zoom button{min-width:44px;}
-.w-workspace .v-scroll{width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;}
-.w-workspace .v-frame{box-sizing:border-box;}
-.w-workspace .v-mark.muted{opacity:.28;}
-.w-workspace .v-mark.picked{opacity:1;}
-.w-chronology .p02-list>li{padding:6px 8px;border-radius:var(--radius-lg);}
-.w-chronology li[data-selected=true]{background:var(--color-surface-secondary);outline:1px solid var(--color-border);}
-.w-chronology li[data-match=false]:not([data-selected=true]){color:var(--mut);}
-.w-chronology li[data-match=true] .w-record strong{color:var(--color-text);}
+/* Read-only day view. No author, detail, period or zoom controls. */
+.observation-view{width:min(100%,44rem);display:grid;gap:12px;min-width:0;container-type:inline-size;}
+.observation-view h1{font-size:1.125rem;font-weight:500;}
+.day-navigation{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;}
+.day-navigation input{font-size:max(16px,1rem);min-width:0;width:100%;max-width:100%;}
+.week-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;}
+body .week-day{padding:4px 0;min-height:54px;font-weight:400;white-space:normal;min-width:0;}
+body .week-day > span:last-child{display:grid;justify-items:center;gap:2px;width:100%;}
+.week-day span{font-size:.75rem;color:var(--mut);}
+.week-day b{font-size:.9375rem;font-weight:500;}
+.week-day[aria-current=date]{background:var(--color-surface-secondary);}
+.week-day i{width:4px;height:4px;border-radius:50%;background:transparent;}
+.week-day i.has-records{background:var(--color-text-secondary);}
+.school-label{font-size:.85rem;color:var(--mut);}
+.day-empty{padding-block:44px;text-align:center;}
+.observation-view .v-day{padding:0;--unit:1.9rem;}
+.observation-view .v-scroll{min-width:0;overflow:visible;}
+.observation-view .v-frame{box-sizing:border-box;}
+.w-chronology{display:grid;gap:6px;min-width:0;}
+.w-chronology h2{font-size:1rem;font-weight:500;}
+.w-chronology .p02-list>li{padding:8px 4px;border-radius:var(--radius-lg);}
+.w-chronology li[data-selected=true]{background:var(--color-surface-secondary);}
 body .w-chronology .w-record{justify-content:flex-start;text-align:left;padding:0;min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
 .w-record strong{font-weight:500;}
-@container (min-width: 50rem){.w-columns{grid-template-columns:minmax(13rem, .85fr) minmax(0,1.55fr);gap:1rem;}.w-top{grid-template-columns:1fr 2fr;align-items:end;}.w-controls{grid-template-columns:minmax(0,1fr) minmax(0,14rem);align-items:end;}.w-back{display:none;}}
-@container (max-width: 15rem){body .w-days button.w-day{flex-direction:column;align-items:stretch;}.w-day-label,.w-day-plot{flex:auto;}.w-mini{height:40px;}}
-body .w-days button.w-day > span:last-child{display:block;width:100%;min-width:0;}
-.w-day-inner{display:flex;align-items:center;gap:8px;width:100%;min-width:0;}
-@container (max-width:15rem){.w-day-inner{flex-direction:column;align-items:stretch;}}
-body .w-chronology .w-record > span:last-child{display:flex;align-items:center;gap:6px;min-width:0;white-space:normal;text-align:left;}
-/* The SDK mounts the detail menu under body, outside the reader panel (z-index 4). */
-[data-radix-popper-content-wrapper]:has(.w-detail-option) { z-index: 5 !important; }
+body .w-chronology .w-record>span:last-child{display:flex;align-items:center;gap:6px;min-width:0;}
+@container (min-width:32rem){.w-chronology .p02-list>li{grid-template-columns:max-content minmax(0,1fr);column-gap:14px;}}
+@container (max-width:17rem){.week-strip{grid-template-columns:repeat(4,minmax(0,1fr));}}
+
+.day-picker{position:relative;display:grid;place-items:center;min-height:44px;text-align:center;overflow-wrap:anywhere;border-radius:12px;background:var(--color-surface-secondary);}
+.day-picker input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer;}
+.day-picker:focus-within{outline:2px solid var(--color-text);outline-offset:2px;}
+.day-picker input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;}
+.w-chronology .p02-list{gap:6px;}
+.w-chronology .p02-time{font-size:.875rem;font-weight:500;color:var(--color-text);}
+.w-chronology .p02-list>li p{font-size:.875rem;}
