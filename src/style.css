@@ -219,18 +219,18 @@ footer img {
 .identity img {
   border-radius: 22%;
 }
-ol {
+.install > ol {
   counter-reset: step;
   margin: 0 0 14px;
   padding: 0;
 }
-ol li {
+.install > ol > li {
   display: flex;
   gap: 12px;
   margin-top: 12px;
   font-size: 0.9375rem;
 }
-ol li:before {
+.install > ol > li::before {
   counter-increment: step;
   content: counter(step);
   background: var(--color-surface-secondary);

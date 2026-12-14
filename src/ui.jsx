@@ -5,6 +5,7 @@ import { Textarea } from "@openai/apps-sdk-ui/components/Textarea";
 import { SegmentedControl as Switch } from "@openai/apps-sdk-ui/components/SegmentedControl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as db from "./data";
+import { unpackAll, mergeAll } from "./observations";
 export const Btn = (props) => (
   <Button color="primary" size="xl" type="button" {...props} />
 );
@@ -164,14 +165,15 @@ export function Profile({ p, done }) {
     if (busy) return;
     if (e.currentTarget.contains(document.activeElement))
       document.activeElement.blur();
-    if (!db.nameOK(name.trim()))
+    const displayName = name.trim() || (role === "viewer" ? "Психолог" : "");
+    if (!db.nameOK(displayName))
       return error("Введите имя или псевдоним до 32 знаков.");
     lock(true);
     try {
       const value = {
         id: p?.id || crypto.randomUUID(),
         role,
-        name: name.trim(),
+        name: displayName,
         ...(p?.secret ? { secret: p.secret } : {}),
       };
       await db.save(value);
@@ -184,16 +186,17 @@ export function Profile({ p, done }) {
   return (
     <form className="flow" onSubmit={submit}>
       {p ? (
-        <p>{p.role === "child" ? "Ребёнок" : "Родитель"}</p>
+        <p>{p.role === "child" ? "Ребёнок" : p.role === "viewer" ? "Психолог · только просмотр" : "Родитель"}</p>
       ) : (
         <>
-          <h1>Кто отмечает?</h1>
+          <h1>Как будете пользоваться?</h1>
           <Choice
             label="Роль"
             value={role}
             set={setRole}
-            items={{ parent: "Родитель", child: "Ребёнок" }}
+            items={{ parent: "Родитель", child: "Ребёнок", viewer: "Просмотр" }}
           />
+          {role==="viewer"&&<p>Для психолога: получение и просмотр записей без собственных оценок.</p>}
         </>
       )}
       <label htmlFor="name">Имя или псевдоним</label>
@@ -218,20 +221,20 @@ export function Receive({ p }) {
   async function read() {
     lock(true);
     try {
-      const rows = await db.unpack(text, p.secret);
-      const [n, d, u] = await db.merge(rows);
+      const rows = await unpackAll(text, p.secret);
+      const {added:n, duplicate:d, updated:u, contextAdded:c} = await mergeAll(rows,p);
       change("");
       set(
         "Добавлено: " +
           n +
           (u ? " · Дополнено: " + u : "") +
           " · Уже было: " +
-          d,
+          d + (c ? " · Дней контекста: " + c : ""),
       );
     } catch (error) {
       set(
         error.message === "Conflict"
-          ? "Данные одной отметки различаются. Сообщение не добавлено."
+          ? "Записи или школьный контекст различаются. Сообщение не добавлено."
           : "Не добавлено. Проверьте текст и свободное место.",
       );
     } finally {
@@ -262,7 +265,7 @@ export function Receive({ p }) {
     </div>
   );
 }
-export function Send({ batch, initial }) {
+export function Send({ batch, initial, preview }) {
   const [i, move] = useState(0),
     [mode, set] = useState(initial),
     [busy, lock] = useState(false);
@@ -276,6 +279,7 @@ export function Send({ batch, initial }) {
   const value = batch[i];
   return (
     <div className="flow">
+      {preview&&<><p>Будет передано: {preview.counts.legacy+preview.counts.observations} отметок{preview.counts.contexts?` · ${preview.counts.contexts} дней контекста`:""}.</p><p>Авторы: {preview.authors.join(", ")||"нет отметок"}.</p><p>Вы сами выбираете, кому отправить. Отправляйте только доверенным людям: текст не зашифрован. {batch.length>1?"Передайте все сообщения.":""}</p>{batch.some(s=>s.startsWith("VIBE3:"))&&<p>Получателю нужна версия VIBE с поддержкой VIBE3.</p>}</>}
       {batch.length > 1 && (
         <div className="line">
           <Icon

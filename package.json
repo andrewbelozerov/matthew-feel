@@ -1,6 +1,6 @@
 {
   "name": "matthew-feel",
-  "version": "1.0.0-rc.5",
+  "version": "1.0.0-p05.c1",
   "private": true,
   "type": "module",
   "dependencies": {
@@ -23,7 +23,7 @@
   },
   "scripts": {
     "build": "vite build && node sw-build.mjs",
-    "test": "node --test tests/protocol.test.js"
+    "test": "node --test tests/*.test.js"
   },
   "packageManager": "npm@11.21.3"
 }

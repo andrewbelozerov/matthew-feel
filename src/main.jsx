@@ -14,7 +14,10 @@ import {
 } from "lucide-react";
 import * as db from "./data";
 import { Install, Profile, Receive, Send, standalone, Btn, Icon } from "./ui";
-import { FeelScale, FeelTimeline } from "./feel";
+import { FeelScale } from "./feel";
+import { ParentRecorder } from "./parent";
+import { PsychologistWorkspace } from "./workspace.jsx";
+import { prepareTransfer } from "./observations";
 const theme = matchMedia("(prefers-color-scheme: dark)");
 function sync() {
   document.documentElement.dataset.theme = theme.matches ? "dark" : "light";
@@ -81,14 +84,16 @@ function Workspace({ p, save }) {
     [batch, prepare] = useState(undefined),
     [mode, choose] = useState("copy");
   const parent = p.role === "parent",
+    viewer = p.role === "viewer",
+    recorder = useRef(null),
+    opening = useRef(false),
     btn = useRef(),
     panel = useRef(),
     last = useRef(""),
     guard = useRef(false),
     deadline = useRef(0),
     epoch = useRef(0),
-    timer = useRef(),
-    pending = useRef(false);
+    timer = useRef();
   useEffect(() => {
     const exit = () => {
       if (document.hidden) clear();
@@ -150,6 +155,15 @@ function Workspace({ p, save }) {
       guard.current = false;
     }
   }
+  async function openPage(id) {
+    if (opening.current || guard.current) return;
+    opening.current = true;
+    try {
+      if (parent && !await recorder.current?.finish()) return;
+      clear();
+      go(id);
+    } finally { opening.current = false; }
+  }
   function close() {
     go("");
     prepare(undefined);
@@ -173,7 +187,7 @@ function Workspace({ p, save }) {
       if (e.key !== "Tab") return;
       const list = [
         btn.current,
-        ...el.querySelectorAll("button:not(:disabled),input,textarea"),
+        ...el.querySelectorAll("button:not(:disabled),input,textarea,select,[tabindex=\"0\"]"),
       ].filter((b) => b.tabIndex >= 0 && b.getClientRects().length);
       if (e.shiftKey && document.activeElement === list[0]) {
         e.preventDefault();
@@ -193,8 +207,8 @@ function Workspace({ p, save }) {
     }
     let live = true;
     prepare(undefined);
-    db.snapshot(p)
-      .then((r) => db.pack(r))
+    if (viewer) return;
+    prepareTransfer(p)
       .then((x) => {
         if (live) prepare(x);
       })
@@ -207,37 +221,8 @@ function Workspace({ p, save }) {
   }, [page, p]);
   function enter(id) {
     last.current = id;
-    if (id !== "send") return go(id);
-    choose("copy");
-    if (!batch?.length || !navigator.share) return go(id);
-    try {
-      if (navigator.canShare && !navigator.canShare({ text: batch[0] }))
-        return go(id);
-      if (pending.current) return;
-      pending.current = true;
-      const origin = panel.current;
-      const req = navigator.share({ text: batch[0] });
-      if (batch.length > 1) {
-        choose("share");
-        go(id);
-      }
-      req
-        .catch((e) => {
-          if (
-            e.name !== "AbortError" &&
-            panel.current === origin &&
-            origin.isConnected &&
-            last.current === id
-          ) {
-            choose("copy");
-            go("send");
-          }
-        })
-        .finally(() => (pending.current = false));
-    } catch {
-      pending.current = false;
-      go(id);
-    }
+    if (id === "send") choose(navigator.share ? "share" : "copy");
+    go(id);
   }
   return (
     <>
@@ -251,25 +236,17 @@ function Workspace({ p, save }) {
           ref={btn}
           onClick={() => {
             if (page) close();
-            else if (!guard.current) {
-              clear();
-              go("root");
-            }
+            else openPage("root");
           }}
         >
           {page ? <X /> : <Menu />}
         </Btn>
-        {parent && !page && (
+        {(parent || viewer) && !page && (
           <>
             <span>{p.name}</span>
             <Icon
               label="Посмотреть"
-              onClick={() => {
-                if (!guard.current) {
-                  clear();
-                  enter("view");
-                }
-              }}
+              onClick={() => openPage("view")}
             >
               <ChartNoAxesColumn />
             </Icon>
@@ -277,6 +254,7 @@ function Workspace({ p, save }) {
         )}
       </header>
       <main inert={!!page}>
+        {parent ? <ParentRecorder ref={recorder} p={p}/> : viewer ? <section className="flow"><h1>Наблюдения</h1><Btn onClick={()=>openPage("receive")}>Получить записи</Btn><Btn variant="soft" onClick={()=>openPage("view")}>Посмотреть</Btn></section> : <>
         <FeelScale parent={parent} rate={rate} row={row} refine={refine} />
         <div className="actions">
           <span role="status">
@@ -300,7 +278,7 @@ function Workspace({ p, save }) {
               Новая отметка
             </Btn>
           )}
-        </div>
+        </div></>}
       </main>
       {page && (
         <>
@@ -316,7 +294,8 @@ function Workspace({ p, save }) {
                 <h2 className="menuTitle">Самочувствие</h2>
                 {Object.entries(menu).map(
                   ([id, [title, Symbol]]) =>
-                    (parent || !["view", "receive"].includes(id)) &&
+                    (parent || viewer || !["view", "receive"].includes(id)) &&
+                    (!viewer || id !== "send") &&
                     (id !== "install" || !standalone()) && (
                       <Btn
                         className="row"
@@ -328,14 +307,12 @@ function Workspace({ p, save }) {
                       >
                         <Symbol />
                         <span>{title}</span>
-                        {(id !== "send" || !navigator.share) && (
-                          <ChevronRight />
-                        )}
+                        <ChevronRight />
                       </Btn>
                     ),
                 )}
                 <footer>
-                  <span>1.0.0 RC5</span>
+                  <span>1.0.0 P04-C2</span>
                   <span className="signature">
                     Matthew │ <b>Vibe</b>
                   </span>
@@ -358,10 +335,10 @@ function Workspace({ p, save }) {
                     }}
                   />
                 )}
-                {page === "view" && <FeelTimeline />}
+                {page === "view" && <PsychologistWorkspace p={p}/>}
                 {page === "install" && <Install />}
                 {page === "receive" && <Receive p={p} />}
-                {page === "send" && <Send batch={batch} initial={mode} />}
+                {page === "send" && <Send batch={batch?.messages ?? (batch===null?null:undefined)} preview={batch} initial={mode} />}
               </>
             )}
           </section>

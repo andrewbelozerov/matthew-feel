@@ -137,7 +137,7 @@ export async function unpack(text, secret) {
 let current;
 export function open() {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open("matthew-feel", 2);
+    const r = indexedDB.open("matthew-feel", 3);
     r.onupgradeneeded = (e) => {
       const db = r.result;
       if (e.oldVersion < 1) {
@@ -146,6 +146,7 @@ export function open() {
       }
       if (e.oldVersion < 2)
         r.transaction.objectStore("history").createIndex("time", "time");
+      if (e.oldVersion < 3) db.createObjectStore("p02");
     };
     r.onerror = r.onblocked = () => reject(Error("Storage"));
     r.onsuccess = () => {
@@ -155,9 +156,9 @@ export function open() {
     };
   });
 }
-function run(fn, mode = "readwrite") {
+function run(fn, mode = "readwrite", extra = []) {
   return new Promise((ok, fail) => {
-    const tx = current.transaction(["history", "meta"], mode);
+    const tx = current.transaction(["history", "meta", ...extra], mode);
     let result;
     tx.oncomplete = () => ok(result);
     tx.onabort = () => fail(Error("Storage or conflict"));
@@ -295,3 +296,7 @@ export async function merge(rows) {
     throw error;
   }
 }
+
+// P02 joins legacy history/meta and the additive store in one transaction.
+export const runP02 = (fn, mode = "readwrite") =>
+  run((h, m, end, tx) => fn(h, m, tx.objectStore("p02"), end, tx), mode, ["p02"]);
