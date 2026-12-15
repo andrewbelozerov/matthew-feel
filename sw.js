@@ -1,4 +1,4 @@
-const files=["assets/index-BkLRNKdj.css","assets/index-DeuW-3Xp.js","assets/logo-wordmark.svg","assets/vibe-1/apple-touch-icon.png","assets/vibe-1/favicon.ico","assets/vibe-1/favicon.svg","assets/vibe-1/icon-192.png","assets/vibe-1/icon-512.png","assets/vibe-1/maskable-192.png","assets/vibe-1/maskable-512.png","index.html","manifest.webmanifest"],revision="add6da73773a1d77";
+const files=["LICENSE-QR.txt","assets/index-1KNsPc2Y.js","assets/index-Dhp71aiQ.css","assets/logo-wordmark.svg","assets/vibe-1/apple-touch-icon.png","assets/vibe-1/favicon.ico","assets/vibe-1/favicon.svg","assets/vibe-1/icon-192.png","assets/vibe-1/icon-512.png","assets/vibe-1/maskable-192.png","assets/vibe-1/maskable-512.png","index.html","manifest.webmanifest"],revision="909eae984efb4a29";
 const scope = self.registration.scope,
   prefix = "matthew-feel:" + scope + ":",
   version = prefix + revision;
