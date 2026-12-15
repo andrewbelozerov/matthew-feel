@@ -1,31 +1,26 @@
 /* One registrar geometry, one navigation and one modal surface. */
 body header.app-header{display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:minmax(44px,auto);align-items:center;gap:4px;pointer-events:none;}
 body header.app-header .app-menu{grid-area:1/2;justify-self:end;}
-.app-tabs{grid-area:1/1;justify-self:center;max-width:100%;display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--color-surface-secondary);pointer-events:auto;}
-body .app-tabs button{min-height:38px;min-width:0;font-size:.875rem;padding:5px 12px;font-weight:400;}
-body .app-tabs button[aria-pressed=true]{background:var(--bg);font-weight:500;}
+.app-tabs{grid-area:1/1;justify-self:center;max-width:100%;pointer-events:auto}
 main.app-record{align-content:start;justify-items:center;}
 .shared-register{min-width:0;}
 .shared-register .register{grid-template-columns:64px minmax(0,1fr);}
 .shared-register .register .faces{grid-template-rows:repeat(5, minmax(62px,1fr));}
 .shared-register .shared-actions{margin-top:clamp(12px,3svh,32px);}
-/* The face column never stretches with the matrix. Both roles keep the REG05 anchor. */
+/* Preserve the child REG05 anchor. */
 .shared-register .register .faces{height:clamp(336px,48svh,460px);align-self:start;}
-.adult-matrix{display:grid;gap:4px;min-width:0;align-content:start;}
-body .adult-matrix .usual-mark{min-height:44px;width:100%;border-radius:999px;}
-.matrix-head,.matrix-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;text-align:center;}
-.matrix-head{font-size:.75rem;color:var(--mut);overflow-wrap:anywhere;}
-.matrix-row{display:grid;gap:0;min-width:0;}
-.matrix-label{font-size:.875rem;line-height:1.25;overflow-wrap:anywhere;}
-body .adult-matrix .matrix-cell{min-width:0;min-height:44px;padding:0;border-radius:10px;}
-body .adult-matrix .matrix-cell[aria-pressed=true]{background:var(--color-surface-tertiary);}
-/* At extreme zoom give the matrix full width instead of clipping controls. */
-.shared-register{container-type:inline-size;}
-@container (max-width:235px){.shared-register .register:has(.adult-matrix){grid-template-columns:minmax(0,1fr)} .shared-register .register:has(.adult-matrix) .faces{justify-self:start;width:64px}}
-.adult-extra{display:grid;gap:8px;margin-top:8px;}
-.adult-clear{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;}
-.adult-clear button{font-size:.8rem;}
-.shared-register .p02-draft{padding:0 4px;}
+/* Adult event recorder: layout only, native SDK Button supplies visual states. */
+.adult-recorder{width:min(100%,390px);min-width:0;display:grid;gap:12px;align-content:start;}
+.adult-recorder h1{text-align:center;margin-bottom:clamp(8px,2svh,22px);}
+.adult-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px;}
+.adult-tiles .adult-tile{min-height:104px;height:100%;min-width:0;white-space:normal;}
+.tile-content{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;text-align:center;line-height:1.3;overflow-wrap:anywhere;}
+.tile-content svg{flex:none;}
+.adult-feedback{display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:44px;align-items:center;gap:4px;}
+.adult-feedback>span{display:flex;align-items:center;gap:4px;font-size:.875rem;color:var(--mut);}
+.adult-invisible{visibility:hidden;}
+.adult-comment{min-width:0;}
+@media(max-width:340px){.adult-tiles{gap:6px}.adult-tiles .adult-tile{min-height:104px;}}
 .profile-roles{display:grid;gap:8px;}
 .profile-roles label{min-height:48px;display:flex;align-items:center;}
 .family-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(26rem,calc(100% - 32px));max-width:calc(100% - 32px);max-height:calc(var(--vh,100dvh) - 32px);padding:12px;overflow:auto;overscroll-behavior:contain;container-type:inline-size;border:0;border-radius:20px;background:var(--bg);color:var(--color-text);box-shadow:0 8px 32px #0003;}
@@ -42,10 +37,59 @@ body .family-menu-row > span:last-child{display:flex;align-items:center;gap:12px
 .family-footer{font-size:.75rem;color:var(--mut);display:flex;justify-content:space-between;padding:12px 12px 4px;gap:8px;flex-wrap:wrap;}
 .public-address{user-select:all;overflow-wrap:anywhere;}
 main.app-view{padding-top:calc(max(4px,var(--mf-top)) + 62px);justify-items:center;}
-@media (max-width:360px){body .app-tabs button{padding-inline:6px;} .family-dialog{width:calc(100% - 20px);max-width:calc(100% - 20px);padding:8px;} .family-dialog-head{top:-8px;}}
+@media (max-width:360px){ .family-dialog{width:calc(100% - 20px);max-width:calc(100% - 20px);padding:8px;} .family-dialog-head{top:-8px;}}
 @container (max-width:15rem){.family-menu-row svg:last-child{display:none;}}
 main.app-record{padding-top:max(calc(var(--ux-head-height,52px) + 12px),min(16svh,164px));}
 main.app-view{padding-top:calc(var(--ux-head-height,52px) + 12px);}
 
 .transfer-week{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;text-align:center;}
 .transfer-week span{min-width:0;overflow-wrap:anywhere;}
+body .family-dialog:is([data-page=root],[data-page=link],[data-page=install]){width:min(350px,100vw - 24px);max-width:none;max-height:calc(100dvh - 24px);border-radius:18px;padding:16px;font-family:Arial,sans-serif}
+body .family-dialog[data-page=root]{inset:calc(12px + env(safe-area-inset-top)) 0 auto;padding:10px 16px 12px}
+body .family-dialog[data-page=root] .family-dialog-head>span{display:none}
+body .family-dialog:is([data-page=root],[data-page=link],[data-page=install]) .family-dialog-head{display:flex;align-items:center;position:static;margin:0 0 4px;padding:0;min-height:48px;gap:12px}
+body .family-dialog:is([data-page=root],[data-page=link],[data-page=install]) .family-dialog-head h2{flex:1;text-align:left;font:600 1.375rem/1.2 Arial,sans-serif}
+body .family-dialog:is([data-page=install],[data-page=link]) .family-dialog-head h2{font-size:1.5rem}
+body .family-dialog::backdrop{background:#0008}
+body .family-menu-row{min-height:48px;font:1rem Arial,sans-serif;padding-inline:0}
+body .family-footer{display:flex;justify-content:space-between;font:13px Arial,sans-serif;border-top:1px solid #8884;padding-top:12px}
+body main:has(>m-install){display:block;padding:0;width:100%;max-width:none}
+body .family-dialog:is([data-page=install],[data-page=link]) .family-dialog-head{margin-bottom:16px}
+body .family-dialog:is([data-page=install],[data-page=link]) .family-dialog-head button{width:48px;height:48px;opacity:.68}
+body .family-dialog[data-page=root] .family-dialog-head button{margin-right:-8px;opacity:.68}
+body .family-footer{padding-inline:0}
+family-link{display:grid;gap:16px;min-width:0;color:inherit;font:16px/1.4 Arial,sans-serif}
+family-link>div{display:flex;gap:8px}
+body family-link :is(button,a){display:flex;align-items:center;justify-content:center;flex:1;min-width:0;padding:6px 2px;border-radius:24px;border:1px solid var(--edge-link,#aaa);color:inherit;background:transparent;font:16px/1.3 Arial,sans-serif;text-decoration:none;min-height:48px;cursor:pointer;box-sizing:border-box}
+body family-link>button{border:0;color:var(--muted,#626262)}
+family-link p{overflow-wrap:anywhere;user-select:all}
+family-link canvas{max-width:100%;height:auto;margin:auto}
+family-link small{font-size:14px;color:var(--muted,#626262)}
+family-link small:empty{display:none}
+@media(prefers-color-scheme:dark){
+:root:not([data-theme=light]),body [data-theme=dark]{
+--canvas-mf:#212121;--surface-mf:#303030;--raised-mf:#414141;--ink-mf:#f5f5f5;--secondary-mf:#bcbcbc;--divider-mf:#505050;--control-mf:#999;--edge-link:#999;
+--bg:var(--canvas-mf)!important;--fg:var(--ink-mf)!important;--muted:var(--secondary-mf)!important;--mut:var(--secondary-mf)!important;--sub:#303030!important;--panel:#303030!important;--soft:#303030!important;--line:#505050!important;--border:#999!important;--control-line:#999!important;--hover:#414141!important;--primary:#f5f5f5!important;--primary-text:#212121!important;--focus:#fff!important;
+--color-surface:#212121!important;--color-surface-secondary:#303030!important;--color-surface-tertiary:#414141!important;--color-text:#f5f5f5!important;--color-text-secondary:#bcbcbc!important;--color-border:#505050!important}
+:root:not([data-theme=light]) :is(.panel,#app-menu,dialog,.family-dialog-head,#profile-editor,.profile-head,.menu-level-head,.menu-detail-head){background-color:#303030!important;color:#f5f5f5!important}
+body :is(button,a):focus-visible{outline:2px solid white;outline-offset:-3px}
+body family-link :is(button,a):active{background:#414141}
+}
+:root[data-theme=dark]{--r2-bg:#212121!important;--r2-fg:#f5f5f5!important;--r2-muted:#bcbcbc!important;--r2-soft:#303030!important;--r2-line:#999!important;--r2-divider:#505050!important;--r2-primary:#f5f5f5!important;--r2-onPrimary:#212121!important}
+:root[data-theme=dark] dialog.schedule-dialog{--m-bg:#303030!important;--m-layer:#414141!important;background:#303030!important;color:#f5f5f5!important}
+family-link svg{width:1em;height:1em;margin-right:5px;flex:none}
+/* Adult only. Button supplies shape and all states, layout sizes the pictogram. */
+body main.app-record:has(.adult-recorder){padding-top:calc(var(--ux-head-height,52px) + clamp(16px,4svh,42px));padding-bottom:calc(var(--bottom) + 24px)}
+.adult-recorder{gap:8px}
+.adult-recorder h1{font-size:1.45rem;font-weight:600;letter-spacing:-.025em;margin-bottom:14px}
+.adult-tiles{gap:10px}
+.adult-tiles .adult-tile{min-height:clamp(100px,14svh,126px)}
+.adult-tile .tile-content{gap:10px;font-size:1rem;font-weight:500;line-height:1.24;text-wrap:balance}
+.adult-tile .tile-content svg{width:2rem;height:2rem;stroke-width:1.7}
+.adult-recorder .adult-feedback{margin-top:4px}
+.adult-recorder .adult-feedback>span{color:var(--color-text)}
+.adult-comment textarea{font-size:max(1rem,16px)}
+.adult-comment:focus-within{padding-bottom:max(10px,calc(100lvh - 100dvh))}
+@media(max-width:355px){.adult-tile .tile-content{font-size:.875rem;gap:6px}.adult-tiles{gap:8px}}
+.adult-tiles .adult-tile[data-recent=true]:disabled{outline:2px solid var(--color-text);outline-offset:-2px;opacity:1}
+.adult-comment textarea{scroll-margin-block:72px 14px}

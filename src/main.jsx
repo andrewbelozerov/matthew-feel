@@ -1,5 +1,7 @@
+import "./link.js";
 import "./install.js";
 import "./style.css";
+import { SegmentedControl } from "@openai/apps-sdk-ui/components/SegmentedControl";
 import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -69,13 +71,7 @@ viewport();
 for (const t of ["scroll", "resize"])
   window.visualViewport?.addEventListener(t, viewport);
 import {version} from "../package.json";
-function PublicLink(){
- const url="https://andrewbelozerov.github.io/matthew-feel/";
- const [status,set]=useState(''),[show,reveal]=useState(false);
- return <div className="flow">{navigator.share&&<Btn onClick={async()=>{try{await navigator.share({url})}catch(e){if(e.name!=='AbortError'){reveal(true);set('Используйте копирование.')}}}}>Отправить ссылку</Btn>}
- <Btn variant={navigator.share?'outline':'solid'} onClick={async()=>{try{await navigator.clipboard.writeText(url);set('Ссылка скопирована')}catch{reveal(true);set('Выделите адрес и скопируйте.')}}}>Копировать ссылку</Btn>
- <Btn size="sm" variant="ghost" onClick={()=>reveal(v=>!v)}>{show?'Скрыть адрес':'Показать адрес'}</Btn>{show&&<p className="public-address">{url}</p>}<p>Записи не передаются.</p><p role="status">{status}</p></div>;
-}
+function PublicLink(){return <family-link app="matthew-feel"/>}
 const weekFormat=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 function weekText(day){const {start,end}=transferWeek(day),a=new Date(start+'T00:00:00Z'),b=new Date(end+'T00:00:00Z');return weekFormat.formatRange?weekFormat.formatRange(a,b):weekFormat.format(a)+' — '+weekFormat.format(b);}
 const menu={send:['Отправить записи',Share],receive:['Получить записи',ClipboardPaste],profile:['Профиль',SlidersHorizontal],link:['Поделиться приложением',Share],install:['Как установить',Download]};
@@ -196,15 +192,15 @@ function Workspace({ p, save }) {
   function nextChild(){if(!guard.current){clear();document.querySelector('.face')?.focus();}}
   return <>
     <header className="app-header">
-      {parent&&<div className="app-tabs" role="group" aria-label="Раздел"><Btn size="sm" variant="ghost" aria-pressed={tab==='record'} onClick={()=>switchTab('record')}>Отметить</Btn><Btn size="sm" variant="ghost" aria-pressed={tab==='view'} onClick={()=>switchTab('view')}>Посмотреть</Btn></div>}
+      {parent&&<SegmentedControl className="app-tabs" size="xl" gutterSize="sm" value={tab} onChange={switchTab} aria-label="Раздел"><SegmentedControl.Option value="record">Отметить</SegmentedControl.Option><SegmentedControl.Option value="view">Посмотреть</SegmentedControl.Option></SegmentedControl>}
       <Btn variant="ghost" className="icon app-menu" uniform aria-label="Меню" aria-expanded={!!page} ref={btn} onClick={()=>go('root')}><Menu/></Btn>
     </header>
     <main className={parent&&tab==='view'?'app-view':'app-record'}>
       {parent?(tab==='view'?<ObservationView p={p} refreshKey={refreshKey} day={viewDay} setDay={setViewDay}/>:<AdultRecorder ref={recorder} p={p}/>):<FeelScale rate={rate} row={row} refine={refine}><RecorderActions status={error||(row&&!row[7]?'Отмечено':'')} undoable={undoable} hasRow={!!row} onUndo={cancel} onNew={nextChild}/></FeelScale>}
     </main>
-    {page&&<dialog className="family-dialog" aria-label={menu[page]?.[0]||'Меню'} ref={panel} onCancel={e=>{e.preventDefault();page==='root'?close():back();}} onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}}}>
-      <div className="family-dialog-head">{page!=='root'?<Icon label="Назад" onClick={back}><ChevronLeft/></Icon>:<span/>}<h2>{menu[page]?.[0]||'Vibe'}</h2><Icon label="Закрыть" onClick={close}><X/></Icon></div>
-      {page==='root'?<><nav className="family-menu">{Object.entries(menu).map(([id,[title,Symbol]])=>(parent||id!=='receive')&&(id!=='install'||!added)&&<Btn key={id} className="family-menu-row" variant="ghost" data-go={id} onClick={()=>enter(id)}><Symbol/><span>{title}</span><ChevronRight/></Btn>)}</nav><footer className="family-footer"><span>Matthew │ Vibe</span><span>{version}</span></footer></>:<div className="family-dialog-body">
+    {page&&<dialog className="family-dialog" data-page={page} aria-label={menu[page]?.[0]||'Меню'} ref={panel} onCancel={e=>{e.preventDefault();page==='root'?close():back();}} onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}}}>
+      <div className="family-dialog-head">{page!=='root'?<Icon label="Назад" onClick={back}><ChevronLeft/></Icon>:<span/>}<h2>{page==='install'?'Установка':page==='link'?'Поделиться':menu[page]?.[0]||'Vibe'}</h2><Icon label="Закрыть" onClick={close}><X/></Icon></div>
+      {page==='root'?<><nav className="family-menu">{Object.entries(menu).map(([id,[title,Symbol]])=>(parent||id!=='receive')&&(id!=='install'||!added)&&<Btn key={id} className="family-menu-row" variant="ghost" data-go={id} onClick={()=>enter(id)}><Symbol/><span>{title}</span><ChevronRight/></Btn>)}</nav><footer className="family-footer"><span>{version}</span><span>Matthew │ <b>Vibe</b></span></footer></>:<div className="family-dialog-body">
         {page==='profile'&&<Profile p={p} done={v=>{save(v);close();}}/>}
         {page==='link'&&<PublicLink/>}{page==='install'&&<Install/>}
         {page==='receive'&&<Receive p={p} onReceived={()=>reload(v=>v+1)}/>}

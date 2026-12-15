@@ -1,30 +1,23 @@
 // VIBE · current diary model and weekly text exchange.
 import * as db from './data.js';
-import {signsOK,canonicalSigns} from './signs.js';
+import {signOK} from './signs.js';
 export const LIMIT = 3000;
 export const NOTE_LIMIT = 500;
 export const STATES = ['Очень плохо','Плохо','Нейтрально','Хорошо','Очень хорошо'];
-export const SOURCES = Object.freeze({direct:'Личное наблюдение',remote:'Дистанционное общение',child_report:'Со слов ребёнка',other_report:'Со слов другого человека'});
 const UUID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
 const MAX_TIME = 253402214400000;
 const timestamp = x => Number.isSafeInteger(x) && x >= 0 && x < MAX_TIME;
-const nullableLevel = (x, max) => x === null || Number.isInteger(x) && x >= 0 && x <= max;
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const assert = (yes,msg='Invalid') => { if (!yes) throw Error(msg); };
 const exact = (x, keys) => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length === keys.length && keys.every(k => Object.hasOwn(x,k));
 const textOK = x => typeof x === 'string' && x === x.trim() && x.length <= NOTE_LIMIT && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\p{Cs}\u202a-\u202e\u2066-\u2069]/u.test(x);
-export const blank = () => ({score:null,signs:[],note:'',source:null,eventAt:null});
-export const hasContent = r => r.score !== null || r.signs.length > 0 || !!r.note.trim();
-const fields = ['id','authorId','authorName','createdAt','createdOffset','score','signs','note','source','eventAt'];
+const fields = ['id','authorId','authorName','createdAt','createdOffset','sign','note'];
 export function observation(r) {
   assert(exact(r,fields));
   assert(typeof r.id === 'string' && UUID.test(r.id) && typeof r.authorId === 'string' && UUID.test(r.authorId));
   assert(db.nameOK(r.authorName) && timestamp(r.createdAt) && Number.isInteger(r.createdOffset) && Math.abs(r.createdOffset)<=840);
-  assert(nullableLevel(r.score,4) && Array.isArray(r.signs) && (!r.signs.length || signsOK(r.signs)) && textOK(r.note));
-  assert(r.source===null || typeof r.source==='string' && Object.hasOwn(SOURCES,r.source));
-  assert(r.eventAt===null || (timestamp(r.eventAt) && r.score===null && !r.signs.length));
-  assert(hasContent(r));
-  return Object.fromEntries(fields.map(k=>[k,k==='signs'?canonicalSigns(r.signs):r[k]]));
+  assert(signOK(r.sign) && textOK(r.note));
+  return Object.fromEntries(fields.map(k=>[k,r[k]]));
 }
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/;
 export function validDate(s) {
@@ -46,7 +39,7 @@ export function parseLocal(s) {
   assert(timestamp(t)&&localTime(t)===wanted,'Неверное время события');
   return t;
 }
-export const effectiveTime = r => r.eventAt ?? r.createdAt;
+export const effectiveTime = r => r.createdAt;
 // Calendar weeks in the same Tbilisi date convention as the diary.
 const DAY_MS=86400000, MIN_DAY='1970-01-01', MAX_DAY='9999-12-30';
 const dayISO=t=>new Date(t).toISOString().slice(0,10);
@@ -110,7 +103,7 @@ export const adultRepo = {
   },
   async edit(before,after) {
     const a=observation(before),b=observation(after);
-    assert(fields.slice(0,5).every(k=>a[k]===b[k]));
+    assert(fields.slice(0,6).every(k=>a[k]===b[k]));
     await db.runDiary((h,m,s,end,tx)=>all([m.get('profile'),s.get(a.id)],(p,x)=>guard(tx,()=>{
       assert(own(p,a)&&x&&!x.locked&&same(observation(x.row),a));s.put({row:b,locked:false},b.id);
     })));
@@ -178,6 +171,6 @@ export async function mergeAll(input,p) {
 }
 export function viewDay(input,date) {
   const b=bundle(input);assert(validDate(date));
-  const rows=[...b.children.map(r=>({id:r[0],authorId:r[1],name:r[2],role:'child',score:r[4],createdAt:r[5],eventAt:null,createdOffset:r[6],note:'',source:null,detail:r[7]??null,signs:[]})),...b.observations.map(r=>({...r,name:r.authorName,role:'adult',detail:null}))].filter(r=>localDate(effectiveTime(r))===date).sort((a,b)=>effectiveTime(a)-effectiveTime(b)||a.createdAt-b.createdAt||a.id.localeCompare(b.id));
+  const rows=[...b.children.map(r=>({id:r[0],authorId:r[1],name:r[2],role:'child',score:r[4],createdAt:r[5],createdOffset:r[6],note:'',detail:r[7]??null})),...b.observations.map(r=>({...r,name:r.authorName,role:'adult',detail:null}))].filter(r=>localDate(effectiveTime(r))===date).sort((a,b)=>effectiveTime(a)-effectiveTime(b)||a.createdAt-b.createdAt||a.id.localeCompare(b.id));
   return {rows};
 }

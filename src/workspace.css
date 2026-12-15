@@ -33,3 +33,16 @@ body .w-chronology .w-record>span:last-child{display:flex;align-items:center;gap
 .w-chronology .p02-list{gap:6px;}
 .w-chronology .p02-time{font-size:.875rem;font-weight:500;color:var(--color-text);}
 .w-chronology .p02-list>li p{font-size:.875rem;}
+
+.observation-view .v-key:empty{display:none}
+.observation-view.p02-reader{gap:9px}
+.observation-view .v-day{--unit:2rem;gap:4px}
+.observation-view .v-help{line-height:1.35}
+.observation-view .w-chronology{margin-top:8px}
+.observation-view .w-chronology h2{font-size:1.125rem;font-weight:600}
+.w-chronology .p02-list{gap:2px}
+.w-chronology .p02-list>li{grid-template-columns:max-content minmax(0,1fr);column-gap:12px;padding:4px 0 8px}
+.w-chronology .p02-time{line-height:44px;color:var(--mut);font-size:.8125rem}
+.w-chronology .p02-list>li p{font-size:1rem;line-height:1.3}
+.w-chronology .p02-note{margin-top:4px;color:var(--mut);font-size:.9375rem;line-height:1.4}
+@container (width < 16rem){.w-chronology .p02-list>li{grid-template-columns:minmax(0,1fr)}}

@@ -10,5 +10,5 @@ export function RegisterFrame({title,label,value,onChange,right,children}){
  return <section className="scaleBox shared-register" aria-label={label}><h1 aria-live="polite"><span>{title}</span><span aria-hidden="true">Как выглядит состояние ребёнка?</span><span aria-hidden="true">Что чувствуешь?</span></h1><div className="register"><Faces value={value} onChange={onChange}/>{right}</div>{children}</section>;
 }
 export function RecorderActions({status,undoable,hasRow,onUndo,onNew}){
- return <div className="actions shared-actions"><span role="status">{status}</span>{undoable&&<Btn variant="ghost" onClick={onUndo}>Отменить</Btn>}{hasRow&&<Btn variant="soft" onClick={onNew}>Новая отметка</Btn>}</div>;
+ return <div className="actions shared-actions"><span role="status">{status}</span>{undoable&&<Btn size="lg" gutterSize="xs" variant="ghost" onClick={onUndo}>Отменить</Btn>}{hasRow&&<Btn size="lg" gutterSize="xs" variant="soft" onClick={onNew}>Новая отметка</Btn>}</div>;
 }

@@ -1,14 +1,6 @@
 /* Parent and observation reader only. No changes to REG05 selectors or tokens. */
 @source "../node_modules/@openai/apps-sdk-ui/dist/es/components/Select";
 @source "../node_modules/@openai/apps-sdk-ui/dist/es/components/RadioGroup";
-main:has(.p02-recorder){padding-top:max(calc(var(--pad) + 52px), min(8svh,84px));}
-.p02-recorder{width:min(100%,390px);display:grid;gap:14px;min-width:0;}
-.p02-recorder h1{text-align:center;}
-.p02-scales{display:grid;grid-template-columns:minmax(72px,1fr) minmax(0,1.7fr);gap:clamp(8px,4vw,20px);align-items:start;}
-.p02-scale{display:grid;gap:8px;min-width:0;}
-.p02-label{color:var(--mut);font-size:.875rem;}
-.p02-scale:first-child .p02-label{text-align:center;}
-.p02-recorder .faces{grid-template-rows:repeat(5,62px);gap:2px;}
 .p02-draft{display:grid;gap:8px;min-width:0;}
 .p02-draft label{font-size:.875rem;color:var(--mut);}
 .p02-buttons{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;}
@@ -24,6 +16,3 @@ main:has(.p02-recorder){padding-top:max(calc(var(--pad) + 52px), min(8svh,84px))
 @media(min-width:501px){.p02-list > li{grid-template-columns:max-content minmax(0,1fr);column-gap:12px;}}
 .p02-list strong{font-weight:500;}
 .p02-time{font-variant-numeric:tabular-nums;color:var(--mut);}
-.p02-legacy{margin-top:12px;}
-@media(max-width:340px){.p02-scales{gap:5px;grid-template-columns:minmax(70px,1fr) minmax(0,1.5fr)}}
-@media(max-width:260px){.p02-scales{grid-template-columns:1fr}}

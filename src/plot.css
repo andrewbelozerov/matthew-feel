@@ -39,3 +39,13 @@
 .v-frame{--label:min(5.6rem,30cqi);}
 .v-guide span{font-size:.8125rem;line-height:1.12;overflow-wrap:anywhere;right:calc(100% + 8px);width:calc(var(--label) - 8px);}
 @container (width < 14rem){.v-frame{--label:35cqi}.v-guide span{font-size:.75rem;}}
+
+.v-cluster{position:absolute;display:flex;align-items:center;transform:translate(-50%,-50%);border-radius:12px;background:var(--bg)}
+.v-cluster::after{content:"";position:absolute;inset:-6px}
+.v-cluster .v-mark{position:static;transform:none}
+.v-cluster .v-mark[hidden]{display:none}
+.v-cluster.picked{outline:2px solid var(--color-text);outline-offset:1px}
+.v-cluster b{font-size:.75rem;line-height:16px;padding-right:3px;color:var(--color-text)}
+.v-guide.g5 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--color-text)}
+.v-guide.g5 span svg{margin-right:3px}
+.v-guide.g5{border-top-style:dashed}

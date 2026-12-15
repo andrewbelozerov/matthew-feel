@@ -1,7 +1,5 @@
-# Matthew VIBE · UX-C4
+# VIBE 1.1.0-ux.c7 · PWA
 
-Candidate for first public release. Two user types, one matrix of adult observations, weekly text exchange, static school calendar. See ../START.md and ../CONTRACT.md.
+Node 24.24.0. Из корня исходников выполните npm ci, npm test и npm run build. Проверка соответствия файлов сборке — node sw-build.mjs --check. В публикацию входит содержимое dist. Не копируйте старый sw.js поверх новой сборки.
 
-Build with the pinned dependencies: `npm ci --no-audit --no-fund && npm test && npm run build`. Serve `dist` over HTTP(S), not file://. The public URL, manifest id/scope, installation and icon remain unchanged. No deployment until the owner accepts the candidate.
-
-A separate IndexedDB database `matthew-feel-premiere` is created on first launch. Previous experimental data are not deleted or migrated. No old messages are accepted.
+Обработчик создаётся заново при каждой сборке. В ревизию входят код шаблона, пути, SHA-256 и допустимые типы файлов. Установка новой ревизии завершается только после полной проверки. При ошибке прежняя рабочая ревизия сохраняется. Закройте все окна приложения для активации загруженного обновления.

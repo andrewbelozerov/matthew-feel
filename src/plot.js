@@ -17,14 +17,14 @@ export function plot(rows,gaps=[]){
  const marks=[],lines=[],last=new Map()
  for(const row of rows){
   const t=effectiveTime(row),x=percent(minute(t)),id=row.authorId
-  if(row.score!=null){
+  if(row.role==='child'&&row.score!=null){
    const point={row,x,t,y:4-row.score},prev=last.get(id)
    if(prev&&localTime(prev.t).slice(0,10)===localTime(t).slice(0,10)&&
      !gaps.some(g=>g.authorId===id&&g.start<t&&g.end>prev.t))
     lines.push({from:prev,to:point,long:t-prev.t>14400000})
    last.set(id,point);marks.push(point)
   }
-  if(row.note||row.signs?.length)marks.push({row,t,x,y:5})
+  if(row.role==='adult'&&row.sign)marks.push({row,t,x,y:5})
  }
  return {marks,lines}
 }

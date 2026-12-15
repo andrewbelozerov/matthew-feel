@@ -1,3 +1,4 @@
+import {DEFAULT_PRESETS,appendPreset} from "./presets.js";
 import {maySaveProfile,profileRoleOK} from "./profile-policy.js";
 function assert(ok) { if (!ok) throw Error("Invalid"); }
 const uuid = (x) =>
@@ -57,13 +58,16 @@ export function mark(p, s) {
 let current;
 export function open() {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open("matthew-feel-premiere", 1);
+    const r = indexedDB.open("matthew-feel-premiere", 2);
     r.onupgradeneeded = (e) => {
       const db = r.result;
-      db.createObjectStore("meta");
-      const history = db.createObjectStore("history", { keyPath: "id" });
-      history.createIndex("time", "time");
-      db.createObjectStore("observations");
+      if(e.oldVersion===0){
+        db.createObjectStore("meta");
+        const history = db.createObjectStore("history", { keyPath: "id" });
+        history.createIndex("time", "time");
+      }
+      // The experimental matrix store is retained untouched; it is not reinterpreted.
+      db.createObjectStore("events");
     };
     r.onerror = r.onblocked = () => reject(Error("Storage"));
     r.onsuccess = () => {
@@ -171,4 +175,13 @@ export const day = (a, b) =>
   );
 // Child and adult records share the same atomic transaction boundary.
 export const runDiary = (fn, mode = "readwrite") =>
-  run((h, m, end, tx) => fn(h, m, tx.objectStore("observations"), end, tx), mode, ["observations"]);
+  run((h, m, end, tx) => fn(h, m, tx.objectStore("events"), end, tx), mode, ["events"]);
+
+// Templates are local preferences, not observations and never exported.
+export const commentPresets = p=>run((h,m,end,tx)=>currentAuthor(m,tx,p,()=>{
+ m.get('presets:'+p.id).onsuccess=e=>end(e.target.result||[...DEFAULT_PRESETS]);
+}),'readonly');
+export const saveCommentPreset = (p,text)=>run((h,m,end,tx)=>currentAuthor(m,tx,p,()=>{
+ const key='presets:'+p.id;
+ m.get(key).onsuccess=e=>{try{const next=appendPreset(e.target.result||[...DEFAULT_PRESETS],text);m.put(next,key);end(next);}catch{tx.abort();}};
+}));
